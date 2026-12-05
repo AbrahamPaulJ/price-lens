@@ -1,0 +1,16 @@
+# Kept off GitHub: run logs, saved CoinGecko data, build output, local settings, secrets
+dev.log
+research/*.json
+research/*.txt
+research/pitch1.py
+**/build/
+**/.gradle/
+**/.kotlin/
+**/.wrangler/
+**/node_modules/
+**/local.properties
+**/.env
+*.jks
+*.keystore
+price-lens/.claude/
+price-lens/.agents/

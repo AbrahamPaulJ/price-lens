@@ -1,0 +1,32 @@
+// Cloudflare Worker for Price Lens. Caches answers in memory for a minute or so; a cold start just asks CoinGecko again.
+import { api, client } from "./api.ts";
+
+type Env = { COINGECKO_API_KEY: string; TAP_SECRET?: string };
+const memory = new Map<string, { v: string; until: number }>();
+const cache = {
+  get: async (k: string) => { const x = memory.get(k); return x && x.until > Date.now() ? x.v : null; },
+  put: async (k: string, v: string, s: number) => { if (memory.size > 500) memory.clear(); memory.set(k, { v, until: Date.now() + s * 1000 }); },
+};
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname === "/api/health") return new Response(JSON.stringify({ ok: true, coingecko: !!env.COINGECKO_API_KEY, tap: !!env.TAP_SECRET, network: "devnet" }), { headers: { "content-type": "application/json" } });
+    if (url.pathname.startsWith("/api/")) return api(url, client(env.COINGECKO_API_KEY), cache, env.TAP_SECRET);
+    // Lets wallets check that the Price Lens app really belongs to this site (the identity the app gives Seeker Connect).
+    if (url.pathname === "/.well-known/assetlinks.json") return new Response(JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
+      target: { namespace: "android_app", package_name: "com.price_lens", sha256_cert_fingerprints: ["1D:E9:F1:63:9B:20:E8:C6:AD:0B:A3:E1:76:F8:3F:D4:2C:4A:6F:49:89:2E:0B:5E:BF:CC:63:8B:9E:CF:76:7E"] } }]), { headers: { "content-type": "application/json" } });
+    if (url.pathname === "/privacy") return new Response(PRIVACY, { headers: { "content-type": "text/plain; charset=utf-8" } });
+    return new Response("Price Lens server. The app is an Android APK. Powered by Coingecko API: https://www.coingecko.com/en/api", { headers: { "content-type": "text/plain; charset=utf-8" } });
+  },
+};
+export { cache };
+
+const PRIVACY = `Price Lens privacy
+
+The camera: prices are read on your phone. No picture or text from the camera leaves the phone.
+Prices: the app asks this server for coin prices. The server asks CoinGecko and keeps answers for a minute.
+Your wallet: if you connect one, the app sends its public address to this server to list the coins it holds (CoinGecko data), and to the tap to send test SOL. Addresses are kept in memory for at most an hour, to limit the tap. Nothing is stored or sold.
+Payments: your wallet signs them on your phone. The server never sees or holds your keys.
+Devnet only: test payments use play money.
+Powered by Coingecko API: https://www.coingecko.com/en/api
+`;

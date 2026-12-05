@@ -1,0 +1,6 @@
+{
+  "name": "price-lens-server",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "node --experimental-strip-types --no-warnings dev.ts" }
+}

@@ -1,0 +1,68 @@
+// The app's only server. It holds the CoinGecko key, so no key ever ships inside the APK.
+import { gift } from "./tap.ts";
+
+export type Get = (path: string) => Promise<any>;
+export const client = (key: string): Get => async (path) => {
+  for (let i = 0; ; i++) {
+    const r = await fetch("https://pro-api.coingecko.com/api/v3" + path, { headers: { "x-cg-pro-api-key": key, accept: "application/json" } });
+    if (r.ok) return r.json();
+    if (i < 2 && (r.status === 429 || r.status >= 500)) { await new Promise((d) => setTimeout(d, 600 * 2 ** i)); continue; }
+    throw new Error(`CoinGecko answered ${r.status}`);
+  }
+};
+
+/** Shown for every price unless the user picks others. SKR is Seeker's own coin. */
+export const DEFAULT = ["solana", "usd-coin", "seeker", "bitcoin", "ethereum", "bonk", "jupiter-exchange-solana"];
+/** National money CoinGecko prices coins in. */
+export const FIAT = ["usd", "aud", "eur", "gbp", "jpy", "inr", "cad", "chf", "cny", "hkd", "sgd", "nzd", "krw", "idr", "php", "thb", "myr", "vnd", "twd", "brl", "mxn", "ars", "clp", "zar", "ngn", "aed", "sar", "ils", "try", "pln", "czk", "huf", "dkk", "nok", "sek", "uah", "pkr", "bdt", "lkr", "kwd", "bhd", "gel", "mmk", "rub"];
+const ID = /^[a-z0-9-]{1,80}$/, ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+type Cache = { get(k: string): Promise<string | null>; put(k: string, v: string, seconds: number): Promise<void> };
+const kept = async <T>(cache: Cache, k: string, seconds: number, make: () => Promise<T>): Promise<T> => {
+  const v = await cache.get(k);
+  if (v) return JSON.parse(v);
+  const x = await make(); await cache.put(k, JSON.stringify(x), seconds); return x;
+};
+
+export async function api(url: URL, get: Get, cache: Cache, tap?: string): Promise<Response> {
+  const q = url.searchParams, send = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json; charset=utf-8" } });
+  try {
+    // Prices of coins in every national currency, a minute old at most.
+    if (url.pathname === "/api/prices") {
+      const ids = [...new Set([...DEFAULT, ...(q.get("ids") ?? "").split(",").filter((x) => ID.test(x))])].slice(0, 40).sort();
+      const d = await kept(cache, "p:" + ids.join(","), 60, async () => ({ at: Math.floor(Date.now() / 1000), prices: await get(`/simple/price?ids=${ids.join(",")}&vs_currencies=${FIAT.join(",")}&include_24hr_change=true`) }));
+      const info = await kept(cache, "i:" + ids.join(","), 3600, async () => Object.fromEntries(((await get(`/coins/markets?vs_currency=usd&ids=${ids.join(",")}&per_page=50`)) as any[]).map((c) => [c.id, { symbol: c.symbol.toUpperCase(), name: c.name, image: c.image }])));
+      return send({ ...d, info, fiat: FIAT });
+    }
+    if (url.pathname === "/api/search") {
+      const s = (q.get("q") ?? "").trim().slice(0, 40);
+      if (!s) return send([]);
+      const d = await kept(cache, "s:" + s.toLowerCase(), 3600, () => get(`/search?query=${encodeURIComponent(s)}`));
+      return send((d.coins ?? []).slice(0, 8).map((c: any) => ({ id: c.id, symbol: c.symbol, name: c.name, image: c.large ?? c.thumb, rank: c.market_cap_rank })));
+    }
+    // The coins in a wallet that CoinGecko can price, biggest first.
+    if (url.pathname === "/api/wallet") {
+      const w = q.get("address") ?? "";
+      if (!ADDRESS.test(w)) return send({ error: "That isn't a Solana address." }, 400);
+      const d = await kept(cache, "w:" + w, 120, () => get(`/onchain/wallets/${w}/balances?networks=solana&per_page=100`));
+      const l: any[] = d.data?.attributes?.balances ?? [];
+      return send(l.filter((b) => b.coingecko_coin_id && Number(b.value_usd) >= 1).sort((a, b) => b.value_usd - a.value_usd).slice(0, 12)
+        .map((b) => ({ id: b.coingecko_coin_id, symbol: b.symbol, name: b.name, amount: Number(b.balance), usd: Math.round(Number(b.value_usd) * 100) / 100 })));
+    }
+    // Devnet play money for trying a payment: a signed gift the phone sends to Solana. Once an hour per wallet, 80 a day in all.
+    if (url.pathname === "/api/drip") {
+      const w = q.get("address") ?? "", hash = q.get("blockhash") ?? "", day = "n:" + new Date().toISOString().slice(0, 10), n = Number(await cache.get(day)) || 0;
+      if (!ADDRESS.test(w) || !ADDRESS.test(hash) || !tap) return send({ error: "No tap here." }, 400);
+      if (await cache.get("d:" + w)) return send({ error: "Test SOL was sent to this wallet less than an hour ago." }, 429);
+      if (n >= 80) return send({ error: "The tap is empty for today. Try faucet.solana.com." }, 429);
+      const tx = await gift(tap, w, hash).catch((e) => { console.error(String(e)); return null; });
+      if (!tx) return send({ error: "The tap couldn't sign. Try again." }, 500);
+      await cache.put("d:" + w, "1", 3600); await cache.put(day, String(n + 1), 86400);
+      return send({ tx });
+    }
+    return send({ error: "not found" }, 404);
+  } catch (e) {
+    console.error(String(e));
+    return send({ error: "CoinGecko didn't answer. Try again in a minute." }, 502);
+  }
+}

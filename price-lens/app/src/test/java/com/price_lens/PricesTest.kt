@@ -1,0 +1,49 @@
+package com.price_lens
+
+import com.funkatronics.encoders.Base58
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.Locale
+
+class PricesTest {
+    private fun first(text: String, home: String = "aud") = Prices.read(text, home).first().let { it.amount to it.currency }
+
+    @Test fun readsTheMoneyAndTheAmount() {
+        assertEquals(6.5 to "aud", first("Flat white $6.50"))
+        assertEquals(6.5 to "usd", first("Latte US$6.50"))
+        assertEquals(12.9 to "eur", first("Pizza €12,90"))
+        assertEquals(1234.56 to "eur", first("TV 1.234,56 €"))
+        assertEquals(1200.0 to "jpy", first("ラーメン ¥1,200"))
+        assertEquals(200.0 to "inr", first("Chai Rs 200"))
+        assertEquals(15.0 to "aud", first("Total AUD 15"))
+        assertEquals(49.99 to "usd", first("SALE 49.99 USD"))
+        assertEquals(4.5 to "aud", first("Muffin 4.50", "aud")) // cents, so it's a price in the money of where you are
+        assertTrue(Prices.read("Flat white $6.50", "aud").first().guessed); assertTrue(!Prices.read("Latte US$6.50", "aud").first().guessed)
+    }
+
+    @Test fun skipsNumbersThatAreNotPrices() {
+        assertTrue(Prices.read("Solana Pay, devnet: 0.02 SOL to Corner Cafe", "aud").isEmpty())
+        assertEquals(listOf(12.9 to "eur"), Prices.read("Pizza €12,90 12,90", "aud").map { it.amount to it.currency })
+        assertTrue(Prices.read("Table 12, open 7 days", "aud").isEmpty())
+        assertEquals(1200.0, Prices.number("1,200")!!, 0.0)
+        assertEquals(12.9, Prices.number("12,90")!!, 0.0)
+        assertEquals(1234.56, Prices.number("1 234,56")!!, 0.0)
+        assertEquals("usd", Prices.local(Locale.US)); assertEquals("aud", Prices.local(Locale("en", "AU")))
+    }
+
+    @Test fun readsSolanaPayCodes() {
+        val a = Pay.parse("solana:7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV?amount=0.25&label=Corner%20Cafe&message=Latte")!!
+        assertEquals("7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV", a.to); assertEquals(0.25, a.sol!!, 0.0); assertEquals("Corner Cafe", a.label)
+        assertNull(Pay.parse("https://example.com")); assertNull(Pay.parse("solana:notanaddress"))
+        assertEquals("solana:7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV?amount=0.0741&label=Price%20Lens", Pay.link("7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV", 0.0741, "Price Lens"))
+    }
+
+    @Test fun buildsATransferTheWayWeb3jsDoes() {
+        // Same accounts, amount and blockhash as a transfer made with @solana/web3.js (see research/transfer-check.mjs).
+        val tx = Pay.transfer("7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV", "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM", 74_100_000, "EkSnNWid2cvwEVnVx9aBqawnmiCNiDgp3gUdkDPTKN1N")
+        assertEquals(EXPECTED, Base58.encodeToString(tx))
+    }
+    companion object { const val EXPECTED = "3md7BBV9wFjYGnMWcMNyAZcjca2HGfXWZkrU8vvho66z2sJMZFcx6HZdBiAddjo2kzgBv3uZoac3domBRjJJSXkbBvokxPLifzNHPHxCb4V7E9cbv2qzqcgwV8Qb4ALBtRhAj35WCCXN5k9E7J7DL2CodXLrFpmf9rTSDuxhZF2yePXmvnBfs1LQXEtcEHVxYXgUn5RsW77BY8poMenBBBM4q3wxbzn4vXW9Uy5eZypJcmDDH8HnXJWA3Xjg4wMX38FtHegHz1pQ5BzuUuHfsxopskqNACBdi4nrB" }
+}

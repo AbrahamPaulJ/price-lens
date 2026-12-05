@@ -1,0 +1,63 @@
+# Price Lens
+
+**Point your phone at any price and see what it costs in crypto. Then pay with your wallet.**
+
+A coffee for A$6.50, a menu in Tokyo, a price tag in Paris: Price Lens reads the price with the camera, on the phone itself, and shows it in SOL, USDC, SKR or any coin you hold, at CoinGecko's live price in 44 currencies. Tap once to show a Solana Pay code for that amount, or to pay a shop's code, signed in your wallet through Seeker Connect. It keeps what you paid, in your own money.
+
+It only makes sense on a phone: the camera reads the price, the wallet signs on the same device, and the code is shown to the person in front of you.
+
+| Point at a price | See what it's worth | Pay a shop's code | What you paid |
+|---|---|---|---|
+| ![The camera reads a cafe menu](docs/shot1-camera.png) | ![$6.50 is 0.0751 SOL or 4.28 USDC](docs/shot2-worth.png) | ![Paying Corner Cafe 0.02 SOL](docs/shot3-confirm.png) | ![The payment in Australian dollars](docs/shot4-paid.png) |
+
+Screenshots from a Samsung Galaxy S25 Ultra on 5 December 2026, release build, pointed at our test card (`research/testcard.html`: a cafe menu and a devnet Solana Pay code).
+
+## Try it in two minutes
+
+1. Install the APK from the latest release, and Solana Mobile's test wallet [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) if you don't have a devnet wallet.
+2. Open Price Lens and allow the camera. Point it at a price, or tap **Type** and enter one.
+3. Tap the price: you see it in SOL, USDC, SKR, BTC, ETH, BONK and JUP, with today's change.
+4. Tap **Connect wallet**, then **Pay a code** and scan a Solana Pay QR (or open any `solana:` link). If your test wallet is empty, tap **Get test SOL**: Price Lens's own tap sends 0.05 devnet SOL.
+5. Tap **Pay with your wallet** and approve. The payment shows in **Paid**, in your money, with a link to Solana.
+
+Everything runs on **devnet**: play money, nothing real is spent. To try it without a shop, open `research/testcard.html` on a computer and point the phone at it.
+
+## Tested on a real phone
+
+- Reads $6.50, A$ 5.20, €12,90, ¥1,200 and Rs 60 off the test card through the camera, and nothing else in view. A price shows only once three frames agree and it sits in the aiming box: early versions misread blurry text as "$86.50".
+- Scans the test card's Solana Pay code and pays it on devnet through Seeker Connect and Fake Wallet. Example payments: [cXtSRZ75…MQzbq](https://solscan.io/tx/cXtSRZ75Jk3d6QhDEmCjTNpSoEvo33ZfaXHHH98jZm7aQqUBN4DMMfJJYFZwkwGVtg5NaNBTdprJCbgBT7MQzbq?cluster=devnet).
+- Unit tests: price reading in ten formats, Solana Pay codes, and the transfer, byte for byte the same as @solana/web3.js.
+- Server: [health](https://price-lens.whodumpit.workers.dev/api/health), [privacy](https://price-lens.whodumpit.workers.dev/privacy), and the [asset links](https://price-lens.whodumpit.workers.dev/.well-known/assetlinks.json) that let wallets verify the app.
+
+## What it does
+
+- **Reads prices with the camera,** on the phone (ML Kit text recognition, bundled, works offline). It understands "$6.50", "A$ 6.50", "€12,90", "1.234,56 €", "¥1,200", "Rs 200", "AUD 15" and more, and uses the money of where you are when a price has no sign.
+- **Converts at CoinGecko's live price** into the coins you care about: SOL, USDC, SKR (Seeker's own coin), BTC, ETH, BONK, JUP, the coins in your wallet, and any coin you add.
+- **Ask to be paid:** shows a Solana Pay QR for exactly that amount in SOL.
+- **Pay a code:** scans a Solana Pay QR, or opens a `solana:` link from any app, shows the amount in your money, builds the transfer and has your wallet sign and send it.
+- **What you paid:** every payment, in your money at the time, with its Solana record.
+
+## How CoinGecko API is used
+
+Prices are the product. The app never talks to CoinGecko directly: a small server holds the key, so no key ships in the APK.
+
+| Endpoint | Used for |
+|---|---|
+| `/simple/price` with 44 `vs_currencies` and 24-hour change | What one coin costs in your money, refreshed every minute |
+| `/coins/markets` | Coin names and symbols |
+| `/search` | Adding any coin |
+| `/onchain/wallets/{address}/balances` | The coins in a connected wallet |
+
+## How Solana is used
+
+- **Seeker Connect** (Mobile Wallet Adapter) to connect, and to sign and send payments.
+- **Solana Pay:** reads `solana:` codes and links, and makes them.
+- **Transfers built on the phone:** a SOL transfer in Solana's own format (`Pay.kt`), byte for byte what @solana/web3.js makes (checked in the tests).
+- **A devnet tap,** so anyone can try paying: the server signs a 0.05 SOL gift and the phone sends it.
+
+## Build it
+
+- App: `price-lens/`, Kotlin and Jetpack Compose, from Solana Mobile's `kotlin-compose-minimal` template. `./gradlew assembleDebug`, tests with `./gradlew testDebugUnitTest`.
+- Server: `server/`, a Cloudflare Worker. `npm run dev` with `COINGECKO_API_KEY` in `.env` (see `.env.example`). Debug builds talk to it through `adb reverse tcp:8793 tcp:8793`.
+
+Built with help from Claude Code. [Powered by Coingecko API](https://www.coingecko.com/en/api). Prices are CoinGecko's; conversions and labels are worked out by Price Lens. Not financial advice.
