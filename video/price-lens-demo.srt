@@ -1,0 +1,63 @@
+1
+00:00:14,046 --> 00:00:17,475
+Point the camera at a menu, or share a photo of one.
+
+2
+00:00:17,475 --> 00:00:20,706
+Price Lens reads every price on the phone itself:
+
+3
+00:00:20,706 --> 00:00:22,750
+dollars, euros, yen and rupees.
+
+4
+00:00:23,550 --> 00:00:24,860
+Tap a price.
+
+5
+00:00:24,860 --> 00:00:28,901
+Six fifty is 0.075 SOL, or 4.28 USDC,
+
+6
+00:00:28,901 --> 00:00:33,596
+at CoinGecko's live price in 44 currencies.
+
+7
+00:00:33,596 --> 00:00:35,998
+SOL moved a lot today.
+
+8
+00:00:35,998 --> 00:00:38,291
+USDC holds its value.
+
+9
+00:00:39,091 --> 00:00:41,313
+Connect a wallet with Seeker Connect.
+
+10
+00:00:41,313 --> 00:00:43,175
+Everything here runs on devnet,
+
+11
+00:00:43,175 --> 00:00:46,238
+so you can try it with Solana Mobile's test wallet.
+
+12
+00:00:47,091 --> 00:00:48,960
+Scan a shop's Solana Pay code.
+
+13
+00:00:48,960 --> 00:00:51,265
+You see the amount in your own money,
+
+14
+00:00:51,265 --> 00:00:54,379
+and whether the shop holds a Seeker Genesis Token.
+
+15
+00:00:54,379 --> 00:00:56,435
+Approve, and it's paid on Solana.
+
+16
+00:01:01,091 --> 00:01:03,651
+Every payment is kept, in the money you think in.
