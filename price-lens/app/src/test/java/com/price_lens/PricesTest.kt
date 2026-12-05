@@ -23,6 +23,12 @@ class PricesTest {
         assertTrue(Prices.read("Flat white $6.50", "aud").first().guessed); assertTrue(!Prices.read("Latte US$6.50", "aud").first().guessed)
     }
 
+    @Test fun readsAMenuLineByLine() {
+        // What the photo reader returned for the test card: prices on their own lines.
+        val menu = "Corner Cafe\nFlat white\n\$6.50\nA\$ 5.20\n€12,90\n¥1,200\nRs 60\nSolana Pay, devnet: 0.02 SOL to Corner Cafe"
+        assertEquals(setOf(6.5 to "aud", 5.2 to "aud", 12.9 to "eur", 1200.0 to "jpy", 60.0 to "inr"), Prices.read(menu, "aud").map { it.amount to it.currency }.toSet())
+    }
+
     @Test fun skipsNumbersThatAreNotPrices() {
         assertTrue(Prices.read("Solana Pay, devnet: 0.02 SOL to Corner Cafe", "aud").isEmpty())
         assertEquals(listOf(12.9 to "eur"), Prices.read("Pizza €12,90 12,90", "aud").map { it.amount to it.currency })
@@ -44,6 +50,13 @@ class PricesTest {
         // Same accounts, amount and blockhash as a transfer made with @solana/web3.js (see research/transfer-check.mjs).
         val tx = Pay.transfer("7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV", "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM", 74_100_000, "EkSnNWid2cvwEVnVx9aBqawnmiCNiDgp3gUdkDPTKN1N")
         assertEquals(EXPECTED, Base58.encodeToString(tx))
+    }
+    @Test fun findsTheSameSkrAccountAsSolanaMobilesPackage() {
+        // From @solana-mobile/skr-domain 1.1.1: getSkrNameAddress("sal").
+        assertEquals("6CC8Bne211AXmUjMFVT8HRNat65C3kP8xdwxW3prqoLb", Seekers.nameAccount("sal"))
+        assertEquals("sal", Seekers.label(" Sal.skr ")); assertNull(Seekers.label("a.b.skr"))
+        // The tap's SOL account, worked out the same way as on the server (an associated token account).
+        assertEquals("3Jpj5SGuRsTwTHPpisscua8m6XiN9MrjLzSUwj4e6qWA", Seekers.pda(listOf(Base58.decode("F2bNmRtQD4xf6SMZvp2X9jn64VW6472e9P56MzX4m9a7"), Base58.decode("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"), Base58.decode("So11111111111111111111111111111111111111112")), "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"))
     }
     companion object { const val EXPECTED = "3md7BBV9wFjYGnMWcMNyAZcjca2HGfXWZkrU8vvho66z2sJMZFcx6HZdBiAddjo2kzgBv3uZoac3domBRjJJSXkbBvokxPLifzNHPHxCb4V7E9cbv2qzqcgwV8Qb4ALBtRhAj35WCCXN5k9E7J7DL2CodXLrFpmf9rTSDuxhZF2yePXmvnBfs1LQXEtcEHVxYXgUn5RsW77BY8poMenBBBM4q3wxbzn4vXW9Uy5eZypJcmDDH8HnXJWA3Xjg4wMX38FtHegHz1pQ5BzuUuHfsxopskqNACBdi4nrB" }
 }

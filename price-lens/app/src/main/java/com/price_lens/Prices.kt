@@ -40,15 +40,16 @@ object Prices {
     fun read(text: String, home: String = local()): List<Seen> {
         val out = mutableListOf<Seen>()
         for (m in NUMBER.findAll(text)) {
-            val before = text.substring(maxOf(0, m.range.first - 4), m.range.first).trimEnd()
-            val after = text.substring(m.range.last + 1, minOf(text.length, m.range.last + 5)).trimStart()
+            // Only what is on the same line counts: "¥1,200" above "Rs 60" must not borrow the "Rs".
+            val before = text.substring(maxOf(0, m.range.first - 4), m.range.first).substringAfterLast('\n').trimEnd()
+            val after = text.substring(m.range.last + 1, minOf(text.length, m.range.last + 5)).substringBefore('\n').trimStart()
             val amount = number(m.value) ?: continue
             if (amount <= 0 || amount > 1e9) continue
             val code = Regex("^([A-Za-z]{3})\\b").find(after)?.groupValues?.get(1)?.lowercase()?.takeIf { it in CODES }
                 ?: Regex("\\b([A-Za-z]{3})$").find(before)?.groupValues?.get(1)?.lowercase()?.takeIf { it in CODES }
             // "0.02 SOL" is an amount of a coin, not a price in money.
             if (code == null && Regex("^(SOL|USDC|USDT|BTC|ETH|SKR|BONK|JUP|lamports)\\b", RegexOption.IGNORE_CASE).containsMatchIn(after)) continue
-            val mark = MARKS.firstOrNull { before.endsWith(it.first) || after.startsWith(it.first) }
+            val mark = MARKS.firstOrNull { before.endsWith(it.first) } ?: MARKS.firstOrNull { after.startsWith(it.first) } // a sign before the number wins
             val currency = code ?: mark?.let { it.second ?: home }
             val cents = Regex("[.,]\\d{2}$").containsMatchIn(m.value)
             if (currency == null && !cents) continue

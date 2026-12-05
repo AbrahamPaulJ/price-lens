@@ -23,6 +23,13 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.concurrent.Executors
 
+/** Reads every price in a photo (shared from another app or picked from the gallery). The whole picture counts, not just the box. */
+fun readPhoto(context: android.content.Context, uri: android.net.Uri, done: (String?) -> Unit) {
+    val image = runCatching { InputImage.fromFilePath(context, uri) }.getOrElse { android.util.Log.w("PriceLens", "photo could not be opened: $it"); done(null); return }
+    val reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    reader.process(image).addOnSuccessListener { android.util.Log.i("PriceLens", "photo text: ${it.text.replace('\n', '|').take(300)}"); done(it.text) }.addOnFailureListener { android.util.Log.w("PriceLens", "photo not read: $it"); done(null) }.addOnCompleteListener { reader.close() }
+}
+
 /** Only the lines in the aiming box, and big enough to be a price people would point at: small or stray text is where misreadings come from. */
 fun inBox(t: com.google.mlkit.vision.text.Text, w: Int, h: Int): String = t.textBlocks.flatMap { it.lines }.filter { l ->
     val b = l.boundingBox ?: return@filter false

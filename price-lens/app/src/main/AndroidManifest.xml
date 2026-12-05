@@ -26,6 +26,12 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- A photo of a price, shared from any app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
             <!-- Solana Pay links: a QR scanner or another app can hand a payment to Price Lens. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

@@ -44,6 +44,9 @@ data class UiState(
     val lastTx: String? = null,
     val history: List<Paid> = emptyList(),
     val solBalance: Long? = null,
+    /** You, and the person you're about to pay, as Seeker owners (read from Solana's main network). */
+    val me: Seeker? = null,
+    val payee: Seeker? = null,
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -61,7 +64,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         seeker.authorization.onEach { a ->
             val address = a?.accounts?.firstOrNull()?.address
             _ui.update { it.copy(address = address) }
-            if (address != null) { refreshHeld(address); refreshBalance() }
+            if (address != null) { refreshHeld(address); refreshBalance(); viewModelScope.launch { val m = Seekers.of(address); _ui.update { it.copy(me = m) } } } else _ui.update { it.copy(me = null) }
         }.launchIn(viewModelScope)
         viewModelScope.launch { runCatching { seeker.restore() } }
         viewModelScope.launch { while (true) { refreshRates(); delay(60_000) } }
@@ -81,8 +84,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Text from the camera. A blurry frame can misread "5.20" as "$100.99", so a price only shows once three frames agree,
      *  and it goes away a few seconds after the camera stops seeing it. Prices with their money printed come first. */
+    /** While a photo's prices are on screen, the live camera doesn't replace them. */
+    private var photoUntil = 0L
     fun sawText(text: String) {
         val now = System.currentTimeMillis()
+        if (now < photoUntil) return
         for (p in Prices.read(text, _ui.value.home)) {
             val k = p.amount to p.currency; val old = sightings[k]
             sightings[k] = Triple(p, (old?.second ?: 0) + 1, now)
@@ -92,6 +98,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val shown = sightings.values.filter { it.second >= 3 && !(it.first.guessed && it.first.amount in printed) }.sortedWith(compareBy({ it.first.guessed }, { -it.second })).map { it.first }.take(6)
         _ui.update { it.copy(seen = shown) }
     }
+    /** A photo is one clear picture, so its prices show straight away, without waiting for three frames. */
+    fun sawPhoto(text: String?) {
+        val found = text?.let { Prices.read(it, _ui.value.home) }.orEmpty()
+        val printed = found.filter { !it.guessed }.map { it.amount }.toSet()
+        val shown = found.filter { !(it.guessed && it.amount in printed) }.sortedBy { it.guessed }.take(6)
+        photoUntil = if (shown.isEmpty()) 0L else System.currentTimeMillis() + 30_000
+        _ui.update { it.copy(seen = shown, message = if (shown.isEmpty()) "No price found in that photo." else null) }
+    }
     fun pick(s: Seen?) = _ui.update { it.copy(picked = s, ask = null, showMine = false, message = null) }
     fun typed(amount: Double) = pick(Seen(amount, _ui.value.home, "", true))
     /** The confirm step: fix what the camera read before converting or paying. */
@@ -99,10 +113,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun scanCodes(on: Boolean) = _ui.update { it.copy(codes = on) }
     fun sawCode(text: String) {
         val a = Pay.parse(text) ?: return
-        _ui.update { it.copy(ask = a, codes = false) }
+        _ui.update { it.copy(ask = a, codes = false, payee = null) }
+        viewModelScope.launch { val p = Seekers.of(a.to); _ui.update { s -> if (s.ask?.to == a.to) s.copy(payee = p) else s } }
+    }
+    /** Pay a Seeker owner by their .skr name instead of a code. */
+    fun payName(name: String) = viewModelScope.launch {
+        val l = Seekers.label(name) ?: return@launch say("Type a .skr name, like alice.skr.")
+        perform {
+            val owner = Seekers.resolve(l) ?: return@perform "Nobody owns $l.skr."
+            _ui.update { it.copy(ask = Ask(owner, null, "$l.skr", null, null), codes = false, payee = Seeker("$l.skr", null)) }
+            val g = runCatching { Seekers.genesis(owner) }.getOrNull(); _ui.update { s -> if (s.ask?.to == owner) s.copy(payee = Seeker("$l.skr", g)) else s }
+            null
+        }
     }
     fun showMine(on: Boolean) = _ui.update { it.copy(showMine = on) }
-    fun closeAsk() = _ui.update { it.copy(ask = null) }
+    fun closeAsk() = _ui.update { it.copy(ask = null, payee = null) }
 
     /** What one unit of a coin costs in the given money. */
     fun price(id: String, currency: String): Double? = _ui.value.rates?.coins?.firstOrNull { it.id == id }?.price?.get(currency)

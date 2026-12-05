@@ -26,13 +26,17 @@ Everything runs on **devnet**: play money, nothing real is spent. To try it with
 
 - Reads $6.50, A$ 5.20, €12,90, ¥1,200 and Rs 60 off the test card through the camera, and nothing else in view. A price shows only once three frames agree and it sits in the aiming box: early versions misread blurry text as "$86.50".
 - Scans the test card's Solana Pay code and pays it on devnet through Seeker Connect and Fake Wallet. Example payments: [cXtSRZ75…MQzbq](https://solscan.io/tx/cXtSRZ75Jk3d6QhDEmCjTNpSoEvo33ZfaXHHH98jZm7aQqUBN4DMMfJJYFZwkwGVtg5NaNBTdprJCbgBT7MQzbq?cluster=devnet).
-- Unit tests: price reading in ten formats, Solana Pay codes, and the transfer, byte for byte the same as @solana/web3.js.
+- Reads all five prices from a photo of the test card, each with the right money (a sign on the next line is never borrowed).
+- Looks up a real .skr name on the phone and shows its owner's Seeker Genesis Token number.
+- Unit tests: price reading in ten formats and line by line, Solana Pay codes, the transfer (byte for byte the same as @solana/web3.js), and the .skr account address (the same as `@solana-mobile/skr-domain`).
 - Server: [health](https://price-lens.whodumpit.workers.dev/api/health), [privacy](https://price-lens.whodumpit.workers.dev/privacy), and the [asset links](https://price-lens.whodumpit.workers.dev/.well-known/assetlinks.json) that let wallets verify the app.
 
 ## What it does
 
 - **Reads prices with the camera,** on the phone (ML Kit text recognition, bundled, works offline). It understands "$6.50", "A$ 6.50", "€12,90", "1.234,56 €", "¥1,200", "Rs 200", "AUD 15" and more, and uses the money of where you are when a price has no sign.
 - **Converts at CoinGecko's live price** into the coins you care about: SOL, USDC, SKR (Seeker's own coin), BTC, ETH, BONK, JUP, the coins in your wallet, and any coin you add.
+- **Reads a photo too:** share a photo or screenshot of a menu from any app, or tap **Photo**, and every price in it shows at once.
+- **For Seeker owners:** your .skr name and Seeker Genesis Token number appear in the wallet bar. **Pay a .skr name** finds who owns a name like `alice.skr` and pays them. Before any payment, Price Lens checks on Solana's main network whether the person you're paying holds a Seeker Genesis Token, and says so: a simple sign that a real Seeker phone stands behind the address. These checks follow the rules of Solana Mobile's own packages, `@solana-mobile/skr-domain` and `@solana-mobile/skr-genesis-token` (`Seeker.kt`, checked against them in the tests).
 - **Ask to be paid:** shows a Solana Pay QR for exactly that amount in SOL.
 - **Pay a code:** scans a Solana Pay QR, or opens a `solana:` link from any app, shows the amount in your money, builds the transfer and has your wallet sign and send it.
 - **What you paid:** every payment, in your money at the time, with its Solana record.
@@ -51,6 +55,7 @@ Prices are the product. The app never talks to CoinGecko directly: a small serve
 ## How Solana is used
 
 - **Seeker Connect** (Mobile Wallet Adapter) to connect, and to sign and send payments.
+- **Seeker names and Genesis Tokens,** read from mainnet: .skr name accounts (AllDomains), the wallet's primary name, and Token-2022 mints in the Seeker Genesis Token group.
 - **Solana Pay:** reads `solana:` codes and links, and makes them.
 - **Transfers built on the phone:** a SOL transfer in Solana's own format (`Pay.kt`), byte for byte what @solana/web3.js makes (checked in the tests).
 - **A devnet tap,** so anyone can try paying: the server signs a 0.05 SOL gift and the phone sends it.

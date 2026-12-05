@@ -56,7 +56,13 @@ val Ink = Color(0xFF0E0F12); val Paper = Color(0xFFF6F1E7); val Mint = Color(0xF
 class MainActivity : ComponentActivity() {
     private var vm: MainViewModel? = null
     /** A solana: payment link opened from another app or a QR scanner. */
-    private fun link(intent: Intent?) { intent?.data?.toString()?.takeIf { it.startsWith("solana:", true) }?.let { vm?.sawCode(it) } }
+    private fun link(intent: Intent?) {
+        intent?.data?.toString()?.takeIf { it.startsWith("solana:", true) }?.let { vm?.sawCode(it) }
+        // A photo shared from another app: read the prices in it.
+        if (intent?.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true) {
+            @Suppress("DEPRECATION") (intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))?.let { u -> readPhoto(this, u) { vm?.sawPhoto(it) } }
+        }
+    }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); link(intent) }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,6 +98,7 @@ fun App(s: UiState, vm: MainViewModel, host: ComponentActivity) {
     var allowed by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
     LaunchedEffect(Unit) { if (!allowed) ask.launch(Manifest.permission.CAMERA) }
+    val photo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) readPhoto(context, u) { vm.sawPhoto(it) } }
     var typing by remember { mutableStateOf(false) }; var choosing by remember { mutableStateOf(false) }; var history by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().background(Ink)) {
@@ -114,7 +121,7 @@ fun App(s: UiState, vm: MainViewModel, host: ComponentActivity) {
             Spacer(Modifier.weight(1f))
             if (s.history.isNotEmpty()) { Pill("Paid ${s.history.size}") { history = true }; Spacer(Modifier.width(8.dp)) }
             if (s.address == null) Pill("Connect wallet", Mint, Ink) { vm.connect(host) }
-            else Pill("${s.address.take(4)}…${s.address.takeLast(4)}" + (s.solBalance?.let { " · ${coins(it / 1e9)} SOL" } ?: "")) { vm.disconnect() }
+            else Pill((s.me?.name ?: "${s.address.take(4)}…${s.address.takeLast(4)}") + (s.me?.genesis?.let { " · Seeker #$it" } ?: "") + (s.solBalance?.let { " · ${coins(it / 1e9)} SOL" } ?: "")) { vm.disconnect() }
         }
         // Bottom: what the camera read.
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Ink.copy(alpha = 0.82f)).navigationBarsPadding().padding(16.dp)) {
@@ -126,7 +133,7 @@ fun App(s: UiState, vm: MainViewModel, host: ComponentActivity) {
                 Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     s.seen.forEach { p -> Pill(money(p.amount, p.currency), Paper, Ink, big = true) { vm.pick(p) } }
-                    Pill("Type") { typing = true }; Pill("Pay a code") { vm.scanCodes(true) }
+                    Pill("Type") { typing = true }; Pill("Photo") { photo.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }; Pill("Pay a code") { vm.scanCodes(true) }
                 }
                 s.rates?.let { Text("Prices: Powered by Coingecko API · ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it.at * 1000))}", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp)) }
             }
@@ -146,7 +153,7 @@ fun App(s: UiState, vm: MainViewModel, host: ComponentActivity) {
 @Composable
 fun Worth(s: UiState, vm: MainViewModel, host: ComponentActivity) {
     val p = s.picked ?: return; val context = LocalContext.current
-    var adding by remember { mutableStateOf(false) }; var fixing by remember { mutableStateOf(false) }; var money by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }; var fixing by remember { mutableStateOf(false) }; var naming by remember { mutableStateOf(false) }; var money by remember { mutableStateOf(false) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp, 0.dp, 20.dp, 28.dp)) {
         // Confirm what was read: the amount and the money can both be changed before anything is converted or paid.
         if (p.text.isNotEmpty()) Text("The camera read \"${p.text}\"", color = Ink.copy(alpha = .6f), fontSize = 14.sp)
@@ -180,6 +187,7 @@ fun Worth(s: UiState, vm: MainViewModel, host: ComponentActivity) {
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = { vm.scanCodes(true); vm.pick(null) }, colors = ButtonDefaults.buttonColors(containerColor = Ink)) { Text("Pay a code", color = Paper) }
+            OutlinedButton(onClick = { naming = true }) { Text("Pay a .skr name", color = Ink) }
             OutlinedButton(onClick = { if (s.address == null) vm.connect(host) else vm.showMine(!s.showMine) }) { Text(if (s.showMine) "Hide my code" else "Ask to be paid", color = Ink) }
         }
         if (s.showMine && s.address != null) vm.pickedSol()?.let { sol ->
@@ -192,6 +200,7 @@ fun Worth(s: UiState, vm: MainViewModel, host: ComponentActivity) {
         Text("Prices: Powered by Coingecko API. Coin labels and amounts are worked out by Price Lens.", color = Ink.copy(alpha = .55f), fontSize = 12.sp, modifier = Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.coingecko.com/en/api"))) })
     }
     if (adding) AddCoin({ adding = false }) { vm.addCoin(it); adding = false }
+    if (naming) NameIt({ naming = false }) { vm.payName(it); naming = false }
     if (fixing) TypeIt(p.currency, { fixing = false }) { vm.fixPicked(amount = it); fixing = false }
     if (money) AlertDialog(onDismissRequest = { money = false }, confirmButton = { TextButton(onClick = { money = false }) { Text("Close") } }, title = { Text("Which money is this price in?") },
         text = { LazyColumn(Modifier.heightIn(max = 420.dp)) { items(s.rates?.fiat ?: listOf("usd")) { c -> Text("${c.uppercase()}  ${runCatching { Currency.getInstance(c.uppercase()).displayName }.getOrDefault("")}", Modifier.fillMaxWidth().clickable { vm.fixPicked(currency = c); money = false }.padding(vertical = 10.dp)) } } })
@@ -213,6 +222,10 @@ fun Confirm(s: UiState, vm: MainViewModel, host: ComponentActivity) {
             if (a.sol == null) s.picked?.let { Text("for the ${money(it.amount, it.currency)} the camera read", color = Ink.copy(alpha = .7f)) }
         }
         Text("To ${a.to}", color = Ink.copy(alpha = .55f), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        // Who you're paying: a Seeker Genesis Token means a real Seeker phone stands behind the address.
+        s.payee?.let { p -> val who = p.name ?: "This address"
+            if (p.genesis != null) Text("✓ $who holds Seeker Genesis Token #${p.genesis}: a real Seeker owner.", color = Color(0xFF0F6B3F), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            else Text("$who holds no Seeker Genesis Token.", color = Ink.copy(alpha = .6f), fontSize = 14.sp) }
         Text("Devnet: play money, nothing real is spent.", color = Ink.copy(alpha = .55f), fontSize = 12.sp)
         Spacer(Modifier.height(14.dp))
         if (s.address == null) Button(onClick = { vm.connect(host) }, colors = ButtonDefaults.buttonColors(containerColor = Ink)) { Text("Connect a wallet", color = Paper) }
@@ -241,6 +254,14 @@ fun History(list: List<Paid>) {
         }
         Text("Total ${list.groupBy { it.currency }.entries.joinToString(", ") { (c, l) -> money(l.sumOf { it.money }, c) }}", color = Ink, modifier = Modifier.padding(top = 8.dp))
     }
+}
+
+@Composable
+fun NameIt(close: () -> Unit, done: (String) -> Unit) {
+    var t by remember { mutableStateOf("") }
+    AlertDialog(onDismissRequest = close, title = { Text("Pay a .skr name") },
+        text = { OutlinedTextField(t, { t = it }, singleLine = true, placeholder = { Text("alice.skr") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { done(t) })) },
+        confirmButton = { TextButton(onClick = { done(t) }) { Text("Find") } }, dismissButton = { TextButton(onClick = close) { Text("Cancel") } })
 }
 
 @Composable
