@@ -14,7 +14,7 @@ Screenshots from a Samsung Galaxy S25 Ultra on 5 December 2026, release build, p
 
 ## Try it in two minutes
 
-1. Install the APK from the latest release, and Solana Mobile's test wallet [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) if you don't have a devnet wallet.
+1. Install [the APK from the latest release](https://github.com/AbrahamPaulJ/price-lens/releases/latest) (signed, arm64, Android 8 or newer; SHA-256 beside it), and Solana Mobile's test wallet [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) if you don't have a devnet wallet.
 2. Open Price Lens and allow the camera. Point it at a price, or tap **Type** and enter one.
 3. Tap the price: you see it in SOL, USDC, SKR, BTC, ETH, BONK and JUP, with today's change.
 4. Tap **Connect wallet**, then **Pay a code** and scan a Solana Pay QR (or open any `solana:` link). If your test wallet is empty, tap **Get test SOL**: Price Lens's own tap sends 0.05 devnet SOL.
