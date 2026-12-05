@@ -27,7 +27,7 @@ Price Lens starts on **devnet**: play money, nothing real is spent. To try it wi
 Tap **Devnet** in the top bar and choose **Use real SOL** to pay shops on Solana's main network. Real money gets its own safeguards:
 
 - **The price is held for one minute.** The pay screen shows exactly how much SOL will be sent and counts down; after a minute you must look at a new price before paying. What you see is what is sent, to the lamport.
-- **Up to $50 a payment** while Price Lens is new, checked at CoinGecko's price.
+- **Up to US$50 a payment** while Price Lens is new, checked at CoinGecko's price.
 - **Your balance is checked first:** if the wallet can't cover the payment and its fee, the wallet is never asked.
 - **A red "Real money" banner** on every pay screen, the full address you're paying, the network fee, the shop's note, and whether the payee holds a Seeker Genesis Token.
 - **Your wallet shows the payment and asks you to approve it,** then Price Lens waits for Solana to confirm before calling it paid. History keeps real and play money apart.
@@ -38,6 +38,8 @@ Tap **Devnet** in the top bar and choose **Use real SOL** to pay shops on Solana
 
 - Reads $6.50, A$ 5.20, €12,90, ¥1,200 and Rs 60 off the test card through the camera, and nothing else in view. A price shows only once three frames agree and it sits in the aiming box: early versions misread blurry text as "$86.50".
 - Scans the test card's Solana Pay code and pays it on devnet through Seeker Connect and Fake Wallet. Example payments: [cXtSRZ75…MQzbq](https://solscan.io/tx/cXtSRZ75Jk3d6QhDEmCjTNpSoEvo33ZfaXHHH98jZm7aQqUBN4DMMfJJYFZwkwGVtg5NaNBTdprJCbgBT7MQzbq?cluster=devnet).
+- Pays a code carrying a shop reference and a memo ("Order 42") on devnet, and Solana confirms it. Looking up the reference on Solana finds the payment, with the memo on it: [2zwQi9W6…FUpPY](https://solscan.io/tx/2zwQi9W6s4XrcWKFvStVRzCh51d5egwsjsTLtmefFc19J35gjy6SeRdMaN9zWcwPcLh7PTCb22KgDHtPme9FUpPY?cluster=devnet).
+- With real SOL switched on, refuses before the wallet is asked: a wallet with too little SOL ("Your wallet has 0 SOL… Nothing was sent.") and a 1 SOL payment over the US$50 limit. After a minute the held price runs out, and paying needs a new price first. A wallet that drops the connection mid-payment is reported as "Nothing was spent."
 - Reads all five prices from a photo of the test card, each with the right money (a sign on the next line is never borrowed).
 - Looks up a real .skr name on the phone and shows its owner's Seeker Genesis Token number.
 - Unit tests: price reading in ten formats and line by line, Solana Pay codes (exact amounts to the lamport, references, memos, broken codes refused), the transfer (byte for byte the same as @solana/web3.js), and the .skr account address (the same as `@solana-mobile/skr-domain`).

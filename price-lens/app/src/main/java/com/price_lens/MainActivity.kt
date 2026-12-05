@@ -149,7 +149,8 @@ fun App(s: UiState, vm: MainViewModel, host: ComponentActivity) {
         }
     }
     if (s.picked != null && s.ask == null) ModalBottomSheet(onDismissRequest = { vm.pick(null) }, containerColor = Paper) { Worth(s, vm, host) }
-    if (s.ask != null) ModalBottomSheet(onDismissRequest = { vm.closeAsk() }, containerColor = Paper) { Confirm(s, vm, host) }
+    // Opens fully, so the Pay button is never hidden below the screen
+    if (s.ask != null) ModalBottomSheet(onDismissRequest = { vm.closeAsk() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Paper) { Confirm(s, vm, host) }
     if (typing) TypeIt(s.home, { typing = false }) { vm.typed(it); typing = false }
     if (choosing) ModalBottomSheet(onDismissRequest = { choosing = false }, containerColor = Paper) {
         LazyColumn(Modifier.heightIn(max = 520.dp)) { items(s.rates?.fiat ?: listOf("usd")) { c -> Text("${c.uppercase()}  ${runCatching { Currency.getInstance(c.uppercase()).displayName }.getOrDefault("")}", color = Ink, fontSize = 18.sp, modifier = Modifier.fillMaxWidth().clickable { vm.setHome(c); choosing = false }.padding(16.dp, 12.dp)) } }
@@ -158,7 +159,7 @@ fun App(s: UiState, vm: MainViewModel, host: ComponentActivity) {
     if (network) AlertDialog(onDismissRequest = { network = false },
         title = { Text(if (s.mainnet) "Back to play money?" else "Pay with real SOL?") },
         text = { Text(if (s.mainnet) "Payments go back to devnet, Solana's test network, where nothing real is spent."
-            else "Payments will spend real SOL from your wallet, on Solana's main network.\n\nUp to $${REAL_LIMIT_USD.toInt()} a payment. The price is held for one minute, then you see a new one. Your wallet shows each payment and asks you to approve it.\n\nYou connect your wallet for real SOL separately.") },
+            else "Payments will spend real SOL from your wallet, on Solana's main network.\n\nUp to US$${REAL_LIMIT_USD.toInt()} a payment. The price is held for one minute, then you see a new one. Your wallet shows each payment and asks you to approve it.\n\nYou connect your wallet for real SOL separately.") },
         confirmButton = { TextButton(onClick = { vm.setMainnet(!s.mainnet); network = false }) { Text(if (s.mainnet) "Use devnet" else "Use real SOL", color = if (s.mainnet) Mint else Real) } },
         dismissButton = { TextButton(onClick = { network = false }) { Text(if (s.mainnet) "Keep real SOL" else "Stay on devnet") } })
 }
@@ -248,12 +249,12 @@ fun Confirm(s: UiState, vm: MainViewModel, host: ComponentActivity) {
         s.payee?.let { p -> val who = p.name ?: "This address"
             if (p.genesis != null) Text("✓ $who holds Seeker Genesis Token #${p.genesis}: a real Seeker owner.", color = Color(0xFF0F6B3F), fontWeight = FontWeight.Bold, fontSize = 14.sp)
             else Text("$who holds no Seeker Genesis Token.", color = Ink.copy(alpha = .6f), fontSize = 14.sp) }
-        Text(if (s.mainnet) "Real SOL, up to $${REAL_LIMIT_USD.toInt()} a payment. Your wallet shows this payment and asks you to approve it." else "Devnet: play money, nothing real is spent.",
+        Text(if (s.mainnet) "Real SOL, up to US$${REAL_LIMIT_USD.toInt()} a payment. Your wallet shows this payment and asks you to approve it." else "Devnet: play money, nothing real is spent.",
             color = if (s.mainnet) Real else Ink.copy(alpha = .55f), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(14.dp))
         if (s.address == null) Button(onClick = { vm.connect(host) }, colors = ButtonDefaults.buttonColors(containerColor = Ink)) { Text(if (s.mainnet) "Connect a wallet for real SOL" else "Connect a wallet", color = Paper) }
         else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (q != null && left == 0L && !s.busy) Button(onClick = { vm.requote() }, colors = ButtonDefaults.buttonColors(containerColor = Ink)) { Text("Get a new price", color = Paper) }
+            if (q != null && left == 0L && !s.busy) Button(onClick = { vm.newPrice() }, colors = ButtonDefaults.buttonColors(containerColor = Ink)) { Text("Get a new price", color = Paper) }
             else Button(onClick = { vm.pay(host) }, enabled = q != null && !s.busy, colors = ButtonDefaults.buttonColors(containerColor = if (s.mainnet) Real else Ink)) {
                 Text(if (s.busy) "Waiting…" else if (s.mainnet && q != null) "Pay ${coins(q.lamports / 1e9)} SOL" else "Pay with your wallet", color = Paper) }
             if (!s.mainnet && (s.solBalance ?: 0) < 10_000_000) OutlinedButton(onClick = { vm.airdrop() }, enabled = !s.busy) { Text("Get test SOL", color = Ink) }

@@ -161,6 +161,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun showMine(on: Boolean) = _ui.update { it.copy(showMine = on) }
     fun closeAsk() = _ui.update { it.copy(ask = null, payee = null, quote = null) }
 
+    /** The user asked for a new price: what was said about the old one no longer applies. */
+    fun newPrice() { _ui.update { it.copy(message = null) }; requote() }
+
     /** Holds a price for a minute: the exact SOL the code asks for, or the price the camera read turned into SOL at CoinGecko's
      *  price now. Paying sends exactly what's held; after a minute you must look at a new price before paying. */
     fun requote() = viewModelScope.launch {
@@ -201,7 +204,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val real = s.mainnet; val net = if (real) "mainnet" else "devnet"
         if (real) {
             val usd = q.usd ?: return@launch say("There's no dollar price for SOL right now, so Price Lens can't check the limit. Try again in a minute.")
-            if (usd > REAL_LIMIT_USD) return@launch say("Real payments are limited to $${REAL_LIMIT_USD.toInt()} for now, and this one is about $${"%.2f".format(usd)}. Nothing was sent.")
+            if (usd > REAL_LIMIT_USD) return@launch say("Real payments are limited to US$${REAL_LIMIT_USD.toInt()} for now, and this one is about US$${"%.2f".format(usd)}. Nothing was sent.")
         }
         perform {
             val balance = Net.balance(from); _ui.update { it.copy(solBalance = balance) }
