@@ -51,6 +51,26 @@ class PricesTest {
         val tx = Pay.transfer("7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV", "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM", 74_100_000, "EkSnNWid2cvwEVnVx9aBqawnmiCNiDgp3gUdkDPTKN1N")
         assertEquals(EXPECTED, Base58.encodeToString(tx))
     }
+    @Test fun followsTheSolanaPayRules() {
+        val to = "7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV"
+        // Amounts are exact: no rounding on the way to lamports, and more than 9 decimals is a broken code.
+        assertEquals(100_000_000L, Pay.parse("solana:$to?amount=0.1")!!.lamports)
+        assertEquals(1L, Pay.parse("solana:$to?amount=0.000000001")!!.lamports)
+        assertEquals(1_234_567_891L, Pay.parse("solana:$to?amount=1.234567891")!!.lamports)
+        assertNull(Pay.parse("solana:$to?amount=0.0000000001")); assertNull(Pay.parse("solana:$to?amount=-1")); assertNull(Pay.parse("solana:$to?amount=abc"))
+        // Shops add references (to find the payment) and a memo.
+        val a = Pay.parse("solana:$to?amount=0.5&reference=$R1&reference=$R2&memo=Order%2042")!!
+        assertEquals(listOf(R1, R2), a.reference); assertEquals("Order 42", a.memo)
+        assertNull(Pay.parse("solana:$to?reference=nope")); assertNull(Pay.parse("solana:$to?reference=$R1&reference=$R1"))
+    }
+
+    @Test fun carriesTheShopsReferencesAndMemo() {
+        // Checked against @solana/web3.js, which builds the same payment with its own account order (research/transfer-check.mjs).
+        val tx = Pay.transfer("7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV", "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM", 500_000_000, "EkSnNWid2cvwEVnVx9aBqawnmiCNiDgp3gUdkDPTKN1N", listOf(R1, R2), "Order 42")
+        java.io.File("build/reference-tx.txt").writeText(Base58.encodeToString(tx))
+        assertEquals(WITH_REFERENCE, Base58.encodeToString(tx))
+    }
+
     @Test fun findsTheSameSkrAccountAsSolanaMobilesPackage() {
         // From @solana-mobile/skr-domain 1.1.1: getSkrNameAddress("sal").
         assertEquals("6CC8Bne211AXmUjMFVT8HRNat65C3kP8xdwxW3prqoLb", Seekers.nameAccount("sal"))
@@ -58,5 +78,8 @@ class PricesTest {
         // The tap's SOL account, worked out the same way as on the server (an associated token account).
         assertEquals("3Jpj5SGuRsTwTHPpisscua8m6XiN9MrjLzSUwj4e6qWA", Seekers.pda(listOf(Base58.decode("F2bNmRtQD4xf6SMZvp2X9jn64VW6472e9P56MzX4m9a7"), Base58.decode("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"), Base58.decode("So11111111111111111111111111111111111111112")), "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"))
     }
-    companion object { const val EXPECTED = "3md7BBV9wFjYGnMWcMNyAZcjca2HGfXWZkrU8vvho66z2sJMZFcx6HZdBiAddjo2kzgBv3uZoac3domBRjJJSXkbBvokxPLifzNHPHxCb4V7E9cbv2qzqcgwV8Qb4ALBtRhAj35WCCXN5k9E7J7DL2CodXLrFpmf9rTSDuxhZF2yePXmvnBfs1LQXEtcEHVxYXgUn5RsW77BY8poMenBBBM4q3wxbzn4vXW9Uy5eZypJcmDDH8HnXJWA3Xjg4wMX38FtHegHz1pQ5BzuUuHfsxopskqNACBdi4nrB" }
+    companion object {
+        const val R1 = "5EnybWxyNQAPa7tMHWhRwWu6SXfJGwkSdPj4QRoytN4f"; const val R2 = "792DTZe3BZL3aYHUrbNwfZtu2gF6BDwB7H8q7pJzxwhW"
+        const val WITH_REFERENCE = "2YnPHULpcK2z8wHd9HMPNWeD12BH1oru1TDxPoh5WebES7YS2VdHy9oahgxf8HPRKYR1QuPbbYRDtSNtQSegsRLnHfVDxW7aQtxQho25LxQRaPGDpbFo5ZaK6HWRNW7BzyCdWGBqUCEagVTX8kFJYyEkoyqM7cZ2ZwzYnVKUAArJ7GAbMp9vyf6P1YiNvCJcn9aVZPqchQTWu2jGL9ffUJStsgFhe2HjsVAesCETV1RrpZSWcyzmnTVw4fBif34LiMmBrTK7eewNtXqTLBHmJn2GQsaPAE64Kf1yZK55PJeHDozCb4jP2csNFA9pgykmrWXmjEefjReXxTgMLYDFXA2t4yBBtoYvjw2PRp3EFTUkRznapThZFugJw2fjJBAuoV6iVXy8QkNe6whJhEup7XUFHGBqGJ9QMDZ6zCouNuDFqRB4MhHGrUT19H"
+        const val EXPECTED = "3md7BBV9wFjYGnMWcMNyAZcjca2HGfXWZkrU8vvho66z2sJMZFcx6HZdBiAddjo2kzgBv3uZoac3domBRjJJSXkbBvokxPLifzNHPHxCb4V7E9cbv2qzqcgwV8Qb4ALBtRhAj35WCCXN5k9E7J7DL2CodXLrFpmf9rTSDuxhZF2yePXmvnBfs1LQXEtcEHVxYXgUn5RsW77BY8poMenBBBM4q3wxbzn4vXW9Uy5eZypJcmDDH8HnXJWA3Xjg4wMX38FtHegHz1pQ5BzuUuHfsxopskqNACBdi4nrB" }
 }

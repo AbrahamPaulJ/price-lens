@@ -14,9 +14,12 @@ data class Rates(val at: Long, val coins: List<Coin>, val fiat: List<String>)
 data class Found(val id: String, val symbol: String, val name: String)
 data class Held(val id: String, val symbol: String, val amount: Double, val usd: Double)
 
-/** Talks to our own server (which holds the CoinGecko key) and to Solana's devnet. */
+/** Talks to our own server (which holds the CoinGecko key) and to Solana: devnet (play money) unless real money is turned on. */
 object Net {
     private const val DEVNET = "https://api.devnet.solana.com"
+    private const val MAINNET = "https://api.mainnet-beta.solana.com"
+    /** Real money: Solana's main network. Off unless the user turns it on. */
+    @Volatile var mainnet = false
 
     private suspend fun text(url: String, body: String? = null): String = withContext(Dispatchers.IO) {
         val c = URL(url).openConnection() as HttpURLConnection
@@ -50,17 +53,25 @@ object Net {
         return List(a.length()) { a.getJSONObject(it).let { o -> Held(o.getString("id"), o.getString("symbol"), o.getDouble("amount"), o.getDouble("usd")) } }
     }
 
-    private suspend fun rpc(method: String, params: String): JSONObject {
-        val d = JSONObject(text(DEVNET, """{"jsonrpc":"2.0","id":1,"method":"$method","params":$params}"""))
+    private suspend fun rpc(method: String, params: String, url: String = if (mainnet) MAINNET else DEVNET): JSONObject {
+        val d = JSONObject(text(url, """{"jsonrpc":"2.0","id":1,"method":"$method","params":$params}"""))
         d.optJSONObject("error")?.let { throw IllegalStateException(it.optString("message", "Solana said no")) }
         return d
     }
     suspend fun blockhash(): String = rpc("getLatestBlockhash", """[{"commitment":"confirmed"}]""").getJSONObject("result").getJSONObject("value").getString("blockhash")
     suspend fun balance(address: String): Long = rpc("getBalance", """["$address",{"commitment":"confirmed"}]""").getJSONObject("result").getLong("value")
+    /** Where a payment stands on Solana: "processed", "confirmed" or "finalized"; "failed" if Solana refused it; null if not seen yet. */
+    suspend fun status(signature: String): String? {
+        val v = rpc("getSignatureStatuses", """[["$signature"],{"searchTransactionHistory":true}]""").getJSONObject("result").getJSONArray("value")
+        val s = v.optJSONObject(0) ?: return null
+        return if (!s.isNull("err")) "failed" else s.optString("confirmationStatus").ifEmpty { null }
+    }
     /** 0.05 devnet SOL (play money) from Price Lens's own tap, for wallets that have almost none. */
     suspend fun airdrop(address: String): String {
         // The server signs a gift from Price Lens's tap; the phone sends it, because Solana's devnet service doesn't answer cloud servers.
-        val tx = JSONObject(text("${BuildConfig.SERVER}/api/drip?address=$address&blockhash=${blockhash()}")).getString("tx")
-        return rpc("sendTransaction", """["$tx",{"encoding":"base64"}]""").getString("result")
+        check(!mainnet) { "Test SOL is for devnet only." }
+        val hash = rpc("getLatestBlockhash", """[{"commitment":"confirmed"}]""", DEVNET).getJSONObject("result").getJSONObject("value").getString("blockhash")
+        val tx = JSONObject(text("${BuildConfig.SERVER}/api/drip?address=$address&blockhash=$hash")).getString("tx")
+        return rpc("sendTransaction", """["$tx",{"encoding":"base64"}]""", DEVNET).getString("result")
     }
 }

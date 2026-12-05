@@ -20,7 +20,19 @@ Screenshots from a Samsung Galaxy S25 Ultra on 5 December 2026, release build, p
 4. Tap **Connect wallet**, then **Pay a code** and scan a Solana Pay QR (or open any `solana:` link). If your test wallet is empty, tap **Get test SOL**: Price Lens's own tap sends 0.05 devnet SOL.
 5. Tap **Pay with your wallet** and approve. The payment shows in **Paid**, in your money, with a link to Solana.
 
-Everything runs on **devnet**: play money, nothing real is spent. To try it without a shop, open `research/testcard.html` on a computer and point the phone at it.
+Price Lens starts on **devnet**: play money, nothing real is spent. To try it without a shop, open `research/testcard.html` on a computer and point the phone at it.
+
+## Paying with real SOL
+
+Tap **Devnet** in the top bar and choose **Use real SOL** to pay shops on Solana's main network. Real money gets its own safeguards:
+
+- **The price is held for one minute.** The pay screen shows exactly how much SOL will be sent and counts down; after a minute you must look at a new price before paying. What you see is what is sent, to the lamport.
+- **Up to $50 a payment** while Price Lens is new, checked at CoinGecko's price.
+- **Your balance is checked first:** if the wallet can't cover the payment and its fee, the wallet is never asked.
+- **A red "Real money" banner** on every pay screen, the full address you're paying, the network fee, the shop's note, and whether the payee holds a Seeker Genesis Token.
+- **Your wallet shows the payment and asks you to approve it,** then Price Lens waits for Solana to confirm before calling it paid. History keeps real and play money apart.
+- **Shops can find your payment:** the Solana Pay `reference` keys ride on the transfer and the `memo` goes before it, as Solana Pay asks.
+- Each network keeps its own wallet connection, so play money and real money never mix.
 
 ## Tested on a real phone
 
@@ -28,7 +40,7 @@ Everything runs on **devnet**: play money, nothing real is spent. To try it with
 - Scans the test card's Solana Pay code and pays it on devnet through Seeker Connect and Fake Wallet. Example payments: [cXtSRZ75…MQzbq](https://solscan.io/tx/cXtSRZ75Jk3d6QhDEmCjTNpSoEvo33ZfaXHHH98jZm7aQqUBN4DMMfJJYFZwkwGVtg5NaNBTdprJCbgBT7MQzbq?cluster=devnet).
 - Reads all five prices from a photo of the test card, each with the right money (a sign on the next line is never borrowed).
 - Looks up a real .skr name on the phone and shows its owner's Seeker Genesis Token number.
-- Unit tests: price reading in ten formats and line by line, Solana Pay codes, the transfer (byte for byte the same as @solana/web3.js), and the .skr account address (the same as `@solana-mobile/skr-domain`).
+- Unit tests: price reading in ten formats and line by line, Solana Pay codes (exact amounts to the lamport, references, memos, broken codes refused), the transfer (byte for byte the same as @solana/web3.js), and the .skr account address (the same as `@solana-mobile/skr-domain`).
 - Server: [health](https://price-lens.whodumpit.workers.dev/api/health), [privacy](https://price-lens.whodumpit.workers.dev/privacy), and the [asset links](https://price-lens.whodumpit.workers.dev/.well-known/assetlinks.json) that let wallets verify the app.
 
 ## What it does
@@ -57,7 +69,8 @@ Prices are the product. The app never talks to CoinGecko directly: a small serve
 - **Seeker Connect** (Mobile Wallet Adapter) to connect, and to sign and send payments.
 - **Seeker names and Genesis Tokens,** read from mainnet: .skr name accounts (AllDomains), the wallet's primary name, and Token-2022 mints in the Seeker Genesis Token group.
 - **Solana Pay:** reads `solana:` codes and links, and makes them.
-- **Transfers built on the phone:** a SOL transfer in Solana's own format (`Pay.kt`), byte for byte what @solana/web3.js makes (checked in the tests).
+- **Transfers built on the phone:** a SOL transfer in Solana's own format (`Pay.kt`), byte for byte what @solana/web3.js makes (checked in the tests). With a shop's references and memo, every instruction, account and flag matches @solana/web3.js (`research/reference-check.mjs`).
+- **Payments confirmed:** after the wallet sends, Price Lens checks the signature's status until Solana confirms it.
 - **A devnet tap,** so anyone can try paying: the server signs a 0.05 SOL gift and the phone sends it.
 
 ## Build it
