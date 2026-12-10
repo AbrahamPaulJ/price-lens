@@ -65,7 +65,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // Two wallet links, one per network, each remembering its own wallet: devnet (play money, the default, so judges can try
     // every step with a test wallet) and mainnet (real money, only when the user turns it on).
     private fun link(chain: String, cache: SharedPreferencesAuthorizationCache) = SeekerConnect(
-        SeekerConnectConfig(identity = DappIdentity("Price Lens", "https://price-lens.whodumpit.workers.dev", "favicon.ico"), chain = chain),
+        SeekerConnectConfig(identity = DappIdentity("Price Lens", "https://price-lens.longtail-apps.workers.dev", "favicon.ico"), chain = chain),
         MwaSeekerLink(getApplication<Application>()), cache, dialogs,
     )
     private val devnet = link("solana:devnet", SharedPreferencesAuthorizationCache(application))
