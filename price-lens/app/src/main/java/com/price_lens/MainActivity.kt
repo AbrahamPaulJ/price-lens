@@ -159,7 +159,7 @@ fun App(s: UiState, vm: MainViewModel, host: ComponentActivity) {
     if (network) AlertDialog(onDismissRequest = { network = false },
         title = { Text(if (s.mainnet) "Back to play money?" else "Pay with real SOL?") },
         text = { Text(if (s.mainnet) "Payments go back to devnet, Solana's test network, where nothing real is spent."
-            else "Payments will spend real SOL from your wallet, on Solana's main network.\n\nUp to US$${REAL_LIMIT_USD.toInt()} a payment. The price is held for one minute, then you see a new one. Your wallet shows each payment and asks you to approve it.\n\nYou connect your wallet for real SOL separately.") },
+            else "Payments will spend real SOL from your wallet, on Solana's main network (or real USDC, when a code asks for USDC).\n\nUp to US$${REAL_LIMIT_USD.toInt()} a payment. The price is held for one minute, then you see a new one. Your wallet shows each payment and asks you to approve it.\n\nYou connect your wallet for real SOL separately.") },
         confirmButton = { TextButton(onClick = { vm.setMainnet(!s.mainnet); network = false }) { Text(if (s.mainnet) "Use devnet" else "Use real SOL", color = if (s.mainnet) Mint else Real) } },
         dismissButton = { TextButton(onClick = { network = false }) { Text(if (s.mainnet) "Keep real SOL" else "Stay on devnet") } })
 }
@@ -235,10 +235,18 @@ fun Confirm(s: UiState, vm: MainViewModel, host: ComponentActivity) {
         Text(a.label ?: "Pay ${a.to.take(4)}…${a.to.takeLast(4)}", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Black)
         a.message?.let { Text(it, color = Ink.copy(alpha = .7f)) }
         Spacer(Modifier.height(12.dp))
-        if (q == null) Text(if (a.lamports == null && s.picked == null) "This code has no amount. Close it, point the camera at the price, then pay." else "Getting CoinGecko's price…", color = Ink)
+        // A code that asks for a coin: what the coin check found, before any amount. The check is named: CoinGecko on the main
+        // network, Price Lens's own list on devnet (CoinGecko has no devnet data).
+        val coin = s.coin
+        if (a.token != null) when {
+            coin == null -> Text(if (s.mainnet) "This code asks for a coin (${Tokens.short(a.token)}). Checking it with CoinGecko…" else "This code asks for a coin (${Tokens.short(a.token)}). Checking it…", color = Ink)
+            !coin.ok -> Text(coin.say, color = Real, fontWeight = FontWeight.Bold)
+            else -> Text("✓ ${coin.say}", color = Color(0xFF0F6B3F), fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(bottom = 6.dp))
+        }
+        if (q == null) { if (a.token == null || coin?.ok == true) Text(if (!a.hasAmount && s.picked == null) "This code has no amount. Close it, point the camera at the price, then pay." else "Getting CoinGecko's price…", color = Ink) }
         else {
-            Text("${coins(q.lamports / 1e9)} SOL", color = Ink, fontSize = 40.sp, fontWeight = FontWeight.Black)
-            Text(if (q.fromCamera) "for the ${money(q.money, q.currency)} the camera read, at CoinGecko's SOL price" else "about ${money(q.money, q.currency)} at CoinGecko's price", color = Ink.copy(alpha = .7f))
+            Text("${if (q.coin == "SOL") coins(q.amount) else q.exact} ${q.coin}", color = Ink, fontSize = 40.sp, fontWeight = FontWeight.Black)
+            Text(if (q.fromCamera) "for the ${money(q.money, q.currency)} the camera read, at CoinGecko's ${if (q.coin == "SOL") "SOL" else "USD Coin"} price" else "about ${money(q.money, q.currency)} at CoinGecko's price", color = Ink.copy(alpha = .7f))
             Text("Network fee: 0.000005 SOL", color = Ink.copy(alpha = .55f), fontSize = 13.sp)
             Text(if (left > 0) "Price held for $left s" else "This price is over a minute old: get a new one before paying.", color = if (left > 0) Ink.copy(alpha = .55f) else Real, fontSize = 13.sp, fontWeight = if (left > 0) FontWeight.Normal else FontWeight.Bold)
         }
@@ -249,14 +257,14 @@ fun Confirm(s: UiState, vm: MainViewModel, host: ComponentActivity) {
         s.payee?.let { p -> val who = p.name ?: "This address"
             if (p.genesis != null) Text("✓ $who holds Seeker Genesis Token #${p.genesis}: a real Seeker owner.", color = Color(0xFF0F6B3F), fontWeight = FontWeight.Bold, fontSize = 14.sp)
             else Text("$who holds no Seeker Genesis Token.", color = Ink.copy(alpha = .6f), fontSize = 14.sp) }
-        Text(if (s.mainnet) "Real SOL, up to US$${REAL_LIMIT_USD.toInt()} a payment. Your wallet shows this payment and asks you to approve it." else "Devnet: play money, nothing real is spent.",
+        Text(if (s.mainnet) "Real money, up to US$${REAL_LIMIT_USD.toInt()} a payment. Your wallet shows this payment and asks you to approve it." else "Devnet: play money, nothing real is spent.",
             color = if (s.mainnet) Real else Ink.copy(alpha = .55f), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(14.dp))
         if (s.address == null) Button(onClick = { vm.connect(host) }, colors = ButtonDefaults.buttonColors(containerColor = Ink)) { Text(if (s.mainnet) "Connect a wallet for real SOL" else "Connect a wallet", color = Paper) }
         else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (q != null && left == 0L && !s.busy) Button(onClick = { vm.newPrice() }, colors = ButtonDefaults.buttonColors(containerColor = Ink)) { Text("Get a new price", color = Paper) }
             else Button(onClick = { vm.pay(host) }, enabled = q != null && !s.busy, colors = ButtonDefaults.buttonColors(containerColor = if (s.mainnet) Real else Ink)) {
-                Text(if (s.busy) "Waiting…" else if (s.mainnet && q != null) "Pay ${coins(q.lamports / 1e9)} SOL" else "Pay with your wallet", color = Paper) }
+                Text(if (s.busy) "Waiting…" else if (q != null && (s.mainnet || q.coin != "SOL")) "Pay ${if (q.coin == "SOL") coins(q.amount) else q.exact} ${q.coin}" else "Pay with your wallet", color = Paper) }
             if (!s.mainnet && (s.solBalance ?: 0) < 10_000_000) OutlinedButton(onClick = { vm.airdrop() }, enabled = !s.busy) { Text("Get test SOL", color = Ink) }
         }
         s.message?.let { Text(it, color = Ink, modifier = Modifier.padding(top = 10.dp)) }
@@ -272,14 +280,14 @@ fun History(list: List<Paid>) {
         list.take(30).forEach { p ->
             Row(Modifier.fillMaxWidth().clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(solscan(p.tx, p.net)))) }.padding(vertical = 9.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text((p.label ?: "${p.to.take(4)}…${p.to.takeLast(4)}") + if (p.net == "devnet") "  · devnet" else "  · real SOL", color = Ink, fontWeight = FontWeight.Bold)
+                    Text((p.label ?: "${p.to.take(4)}…${p.to.takeLast(4)}") + if (p.net == "devnet") "  · devnet" else "  · real ${p.coin}", color = Ink, fontWeight = FontWeight.Bold)
                     Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(p.at * 1000)), color = Ink.copy(alpha = .6f), fontSize = 13.sp)
                 }
-                Column(horizontalAlignment = Alignment.End) { Text(money(p.money, p.currency), color = Ink, fontWeight = FontWeight.Bold); Text("${coins(p.sol)} SOL", color = Ink.copy(alpha = .6f), fontSize = 13.sp) }
+                Column(horizontalAlignment = Alignment.End) { Text(money(p.money, p.currency), color = Ink, fontWeight = FontWeight.Bold); Text("${coins(p.amount)} ${p.coin}", color = Ink.copy(alpha = .6f), fontSize = 13.sp) }
             }
         }
         // Real money and play money are added up apart.
-        for ((net, name) in listOf("mainnet" to "Real SOL", "devnet" to "Devnet (play money)")) list.filter { it.net == net }.takeIf { it.isNotEmpty() }?.let { l ->
+        for ((net, name) in listOf("mainnet" to "Real money", "devnet" to "Devnet (play money)")) list.filter { it.net == net }.takeIf { it.isNotEmpty() }?.let { l ->
             Text("$name: ${l.groupBy { it.currency }.entries.joinToString(", ") { (c, x) -> money(x.sumOf { it.money }, c) }}", color = Ink, modifier = Modifier.padding(top = 8.dp)) }
     }
 }

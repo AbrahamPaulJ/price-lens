@@ -24,13 +24,25 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.math.BigDecimal
+import java.math.RoundingMode
 import kotlin.math.roundToLong
 
-/** One payment the user made, kept on the phone. [net] is "mainnet" (real money) or "devnet" (play money). */
-data class Paid(val at: Long, val money: Double, val currency: String, val sol: Double, val to: String, val label: String?, val tx: String, val net: String = "devnet")
+/** One payment the user made, kept on the phone: [amount] of [coin] (SOL or USDC). [net] is "mainnet" (real money) or "devnet" (play money). */
+data class Paid(val at: Long, val money: Double, val currency: String, val amount: Double, val to: String, val label: String?, val tx: String, val net: String = "devnet", val coin: String = "SOL")
 
-/** A price held still while you decide: exactly [lamports] will be sent if you pay before [until]. [money] in [currency] is what it's for. */
-data class Quote(val lamports: Long, val money: Double, val currency: String, val usd: Double?, val until: Long, val fromCamera: Boolean)
+/** A price held still while you decide: exactly [units] of [coin] (its smallest units: lamports for SOL, with [decimals]
+ *  decimals) will be sent if you pay before [until]. [money] in [currency] is what it's for. */
+data class Quote(val units: Long, val money: Double, val currency: String, val usd: Double?, val until: Long, val fromCamera: Boolean,
+                 val coin: String = "SOL", val decimals: Int = 9) {
+    /** The exact amount, as people write it: "0.0741", "4.2". */
+    val exact: String get() = BigDecimal.valueOf(units, decimals).stripTrailingZeros().toPlainString()
+    val amount: Double get() = BigDecimal.valueOf(units, decimals).toDouble()
+}
+
+/** A payment stopped before the wallet was asked; its message says why. */
+class Refused(message: String) : Exception(message)
+private fun refuse(message: String): Nothing = throw Refused(message)
 
 /** Real payments are kept small while Price Lens is new. */
 const val REAL_LIMIT_USD = 50.0
@@ -58,6 +70,8 @@ data class UiState(
     /** Real money: Solana's main network. Off unless the user turns it on. */
     val mainnet: Boolean = false,
     val quote: Quote? = null,
+    /** For a code that asks for a coin (USDC): whether that coin passed its check, and what the check said. Null while checking. */
+    val coin: CoinCheck? = null,
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -98,7 +112,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_ui.value.busy || _ui.value.mainnet == on) return
         prefs.edit().putBoolean("mainnet", on).apply(); Net.mainnet = on
         _ui.update { it.copy(mainnet = on, message = null) }
-        useWallet(addresses[on]); requote()
+        useWallet(addresses[on]); _ui.value.ask?.let { checkCoin(it) } ?: requote()
     }
 
     private fun extra() = (_ui.value.held.map { it.id } + prefs.getStringSet("extra", emptySet())!!).toSet()
@@ -144,8 +158,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun scanCodes(on: Boolean) = _ui.update { it.copy(codes = on) }
     fun sawCode(text: String) {
         val a = Pay.parse(text) ?: return
-        _ui.update { it.copy(ask = a, codes = false, payee = null, message = null) }
-        requote()
+        _ui.update { it.copy(ask = a, codes = false, payee = null, message = null, coin = null, quote = null) }
+        checkCoin(a)
         viewModelScope.launch { val p = Seekers.of(a.to); _ui.update { s -> if (s.ask?.to == a.to) s.copy(payee = p) else s } }
     }
     /** Pay a Seeker owner by their .skr name instead of a code. */
@@ -159,7 +173,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
     fun showMine(on: Boolean) = _ui.update { it.copy(showMine = on) }
-    fun closeAsk() = _ui.update { it.copy(ask = null, payee = null, quote = null) }
+    fun closeAsk() = _ui.update { it.copy(ask = null, payee = null, quote = null, coin = null) }
+
+    /** A code that asks for a coin is checked before any price is shown: on Solana's main network against CoinGecko (the USD Coin
+     *  CoinGecko lists, at exactly the address CoinGecko gives it), on devnet against Price Lens's list (CoinGecko has no devnet data).
+     *  A SOL code needs no check. */
+    private fun checkCoin(a: Ask) = viewModelScope.launch {
+        val mint = a.token
+        if (mint == null) { requote(); return@launch }
+        val real = _ui.value.mainnet
+        _ui.update { it.copy(coin = null, quote = null) }
+        val c = Tokens.fit(Tokens.check(mint, real), a.amount)
+        _ui.update { s -> if (s.ask?.token == mint && s.mainnet == real) s.copy(coin = c) else s }
+        requote()
+    }
 
     /** The user asked for a new price: what was said about the old one no longer applies. */
     fun newPrice() { _ui.update { it.copy(message = null) }; requote() }
@@ -171,11 +198,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val stale = _ui.value.rates?.let { System.currentTimeMillis() / 1000 - it.at > 90 } ?: true
         if (stale) refreshRates()
         val s = _ui.value; val a = s.ask ?: return@launch
+        if (a.token != null) return@launch _ui.update { it.copy(quote = coinQuote(it, a)) }
         val lamports = a.lamports ?: s.picked?.let { p -> price("solana", p.currency)?.let { (p.amount / it * Pay.LAMPORTS).roundToLong() } }
         if (lamports == null || lamports <= 0) return@launch _ui.update { it.copy(quote = null) }
         val sol = lamports.toDouble() / Pay.LAMPORTS
         val (m, c) = if (a.lamports == null) s.picked!!.amount to s.picked.currency else (price("solana", s.home)?.let { sol * it } ?: 0.0) to s.home
         _ui.update { it.copy(quote = Quote(lamports, m, c, price("solana", "usd")?.let { sol * it }, System.currentTimeMillis() + HOLD_MS, a.lamports == null)) }
+    }
+
+    /** A quote for a code that asks for a coin, once the coin has passed its check: exactly the code's amount, or the price the
+     *  camera read at CoinGecko's price of USDC, rounded to the coin's decimals. Devnet test USDC is priced as USDC. */
+    private fun coinQuote(s: UiState, a: Ask): Quote? {
+        val c = s.coin?.takeIf { it.ok && it.mint == a.token } ?: return null
+        val id = Tokens.USDC_ID
+        val units = if (a.amount != null) Tokens.units(a.amount, c.decimals) ?: return null
+            else s.picked?.let { p -> price(id, p.currency)?.let { BigDecimal(p.amount / it).setScale(c.decimals, RoundingMode.HALF_UP).unscaledValue().toLong() } } ?: return null
+        if (units <= 0) return null
+        val n = BigDecimal.valueOf(units, c.decimals).toDouble()
+        val (m, cur) = if (a.amount == null) s.picked!!.amount to s.picked.currency else (price(id, s.home)?.let { n * it } ?: 0.0) to s.home
+        return Quote(units, m, cur, price(id, "usd")?.let { n * it }, System.currentTimeMillis() + HOLD_MS, a.amount == null, c.symbol, c.decimals)
     }
 
     /** What one unit of a coin costs in the given money. */
@@ -192,35 +233,65 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         perform { Net.airdrop(a); delay(5000); refreshBalance(); "0.05 devnet SOL is on its way. It's play money." }
     }
 
-    /** Pays a Solana Pay code in SOL: exactly the amount held in the quote, to the code's address, with its references and memo.
+    /** Pays a Solana Pay code: exactly the amount held in the quote, in SOL or in the coin the code asks for (USDC, once it has
+     *  passed its check), to the code's address, with its references and memo.
      *  With real money: the price must be under a minute old, the payment at most $50, and the wallet must hold enough
      *  before it is even asked. Then the wallet asks the user to approve, and Price Lens waits for Solana to confirm. */
     fun pay(host: ComponentActivity) = host.lifecycleScope.launch {
         val s = _ui.value; val ask = s.ask ?: return@launch
         val from = s.address ?: return@launch say("Connect a wallet first.")
-        if (ask.token != null) return@launch say("This code asks for a token, not SOL. Price Lens pays in SOL for now.")
-        val q = s.quote ?: return@launch say("Point the camera at a price first, or scan a code that has an amount.")
+        val q = s.quote ?: return@launch say(when {
+            ask.token != null && s.coin == null -> "Still checking this coin. Try again in a moment."
+            ask.token != null && s.coin?.ok == false -> s.coin.say
+            else -> "Point the camera at a price first, or scan a code that has an amount."
+        })
         if (System.currentTimeMillis() > q.until) { requote(); return@launch say("That price was over a minute old, so here is a new one. Check it, then pay.") }
         val real = s.mainnet; val net = if (real) "mainnet" else "devnet"
         if (real) {
-            val usd = q.usd ?: return@launch say("There's no dollar price for SOL right now, so Price Lens can't check the limit. Try again in a minute.")
+            val usd = q.usd ?: return@launch say("There's no dollar price for ${q.coin} right now, so Price Lens can't check the limit. Try again in a minute.")
             if (usd > REAL_LIMIT_USD) return@launch say("Real payments are limited to US$${REAL_LIMIT_USD.toInt()} for now, and this one is about US$${"%.2f".format(usd)}. Nothing was sent.")
         }
         perform {
-            val balance = Net.balance(from); _ui.update { it.copy(solBalance = balance) }
-            if (balance < q.lamports + Pay.FEE) return@perform if (real) "Your wallet has ${coins(balance / 1e9)} SOL. This payment needs ${coins(q.lamports / 1e9)} SOL plus a fee of 0.000005 SOL. Nothing was sent."
-                else "The wallet has too little devnet SOL: tap Get test SOL, then try again."
-            val tx = Pay.transfer(from, ask.to, q.lamports, Net.blockhash(), ask.reference, ask.memo)
+            val tx = if (ask.token == null) solTransfer(from, ask, q, real) else coinTransfer(from, ask, q, s.coin, real)
             val sig = Base58.encodeToString(seeker.signAndSendTransactions(host, listOf(tx)).single())
-            val sol = q.lamports.toDouble() / Pay.LAMPORTS
             _ui.update { it.copy(lastTx = sig, message = "Sent. Waiting for Solana to confirm it…") }
             val status = confirm(sig); refreshBalance()
-            if (status == "failed") { _ui.update { it.copy(ask = null, quote = null) }; return@perform "Solana refused this payment, so it didn't go through. Only the network fee may have been charged." }
-            val paid = Paid(System.currentTimeMillis() / 1000, q.money, q.currency, sol, ask.to, ask.label, sig, net)
-            _ui.update { it.copy(history = listOf(paid) + it.history, ask = null, quote = null) }; saveHistory()
-            val what = "${"%.9f".format(sol).trimEnd('0').trimEnd('.')} SOL${if (real) "" else " on devnet"}"
+            if (status == "failed") { _ui.update { it.copy(ask = null, quote = null, coin = null) }; return@perform "Solana refused this payment, so it didn't go through. Only the network fee may have been charged." }
+            val paid = Paid(System.currentTimeMillis() / 1000, q.money, q.currency, q.amount, ask.to, ask.label, sig, net, q.coin)
+            _ui.update { it.copy(history = listOf(paid) + it.history, ask = null, quote = null, coin = null) }; saveHistory()
+            val what = "${q.exact} ${q.coin}${if (real) "" else " on devnet"}"
             if (status != null) "Paid $what. Solana confirmed it." else "Sent $what, but Solana hasn't confirmed it yet. Check it on Solscan before you leave."
         }
+    }
+
+    /** A SOL payment, after checking the wallet can cover it and the fee. */
+    private suspend fun solTransfer(from: String, ask: Ask, q: Quote, real: Boolean): ByteArray {
+        val balance = Net.balance(from); _ui.update { it.copy(solBalance = balance) }
+        if (balance < q.units + Pay.FEE) refuse(if (real) "Your wallet has ${coins(balance / 1e9)} SOL. This payment needs ${coins(q.units / 1e9)} SOL plus a fee of 0.000005 SOL. Nothing was sent."
+            else "The wallet has too little devnet SOL: tap Get test SOL, then try again.")
+        return Pay.transfer(from, ask.to, q.units, Net.blockhash(), ask.reference, ask.memo)
+    }
+
+    /** A coin (USDC) payment. Before the wallet is asked: the coin passed its check; its account on the network being paid is
+     *  the classic token program's, with the checked decimals; the wallet has SOL for the fee and enough of the coin; and the
+     *  payee already has an account for the coin (Price Lens doesn't open one for them). */
+    private suspend fun coinTransfer(from: String, ask: Ask, q: Quote, c: CoinCheck?, real: Boolean): ByteArray {
+        val mint = ask.token!!
+        if (c == null || c.mint != mint) refuse("Still checking this coin. Try again in a moment.")
+        if (!c.ok) refuse(c.say)
+        if (q.coin != c.symbol || q.decimals != c.decimals) refuse("The price changed while the coin was checked. Get a new price, then pay.")
+        Net.account(mint).let { Tokens.mintRefusal(it?.first, it?.second, c.decimals) }?.let { refuse(it) }
+        val sol = Net.balance(from); _ui.update { it.copy(solBalance = sol) }
+        if (sol < Pay.FEE) refuse(if (real) "Your wallet has no SOL for the network fee (0.000005 SOL). Nothing was sent." else "The wallet has no devnet SOL for the network fee: tap Get test SOL, then try again.")
+        val each = Math.pow(10.0, c.decimals.toDouble())
+        val mine = Net.account(Tokens.ata(from, mint)).let { Tokens.account(it?.first, it?.second) }?.takeIf { it.mint == mint && it.owner == from }
+        if (mine == null || mine.amount < q.units) refuse("Your wallet has ${coins((mine?.amount ?: 0) / each)} ${c.symbol}. This payment needs ${q.exact} ${c.symbol}. Nothing was sent." +
+            if (real) "" else " Devnet test USDC is free from Circle's faucet (faucet.circle.com, Solana Devnet).")
+        if (mine.frozen) refuse("Your ${c.symbol} account is frozen by the coin's issuer, so it can't pay. Nothing was sent.")
+        val theirs = Net.account(Tokens.ata(ask.to, mint)).let { Tokens.account(it?.first, it?.second) }?.takeIf { it.mint == mint && it.owner == ask.to }
+            ?: refuse("The person you're paying has no ${c.symbol} account yet, so the payment couldn't arrive. Ask them for a SOL code instead. Nothing was sent.")
+        if (theirs.frozen) refuse("The ${c.symbol} account you're paying is frozen by the coin's issuer, so the payment couldn't arrive. Nothing was sent.")
+        return Pay.tokenTransfer(from, ask.to, mint, c.decimals, q.units, Net.blockhash(), ask.reference, ask.memo)
     }
 
     /** Waits up to about 45 seconds for Solana to confirm a payment. */
@@ -240,10 +311,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun loadHistory(): List<Paid> = runCatching {
         val a = JSONArray(prefs.getString("history", "[]"))
-        List(a.length()) { a.getJSONObject(it).let { o -> Paid(o.getLong("at"), o.getDouble("money"), o.getString("currency"), o.getDouble("sol"), o.getString("to"), o.optString("label").ifEmpty { null }, o.getString("tx"), o.optString("net").ifEmpty { "devnet" }) } }
+        // "sol" is the amount paid, in "coin" (SOL when missing: payments saved before coins could be paid).
+        List(a.length()) { a.getJSONObject(it).let { o -> Paid(o.getLong("at"), o.getDouble("money"), o.getString("currency"), o.getDouble("sol"), o.getString("to"), o.optString("label").ifEmpty { null }, o.getString("tx"), o.optString("net").ifEmpty { "devnet" }, o.optString("coin").ifEmpty { "SOL" }) } }
     }.getOrDefault(emptyList())
     private fun saveHistory() {
-        val a = JSONArray(); _ui.value.history.take(100).forEach { p -> a.put(JSONObject().put("at", p.at).put("money", p.money).put("currency", p.currency).put("sol", p.sol).put("to", p.to).put("label", p.label ?: "").put("tx", p.tx).put("net", p.net)) }
+        val a = JSONArray(); _ui.value.history.take(100).forEach { p -> a.put(JSONObject().put("at", p.at).put("money", p.money).put("currency", p.currency).put("sol", p.amount).put("to", p.to).put("label", p.label ?: "").put("tx", p.tx).put("net", p.net).put("coin", p.coin)) }
         prefs.edit().putString("history", a.toString()).apply()
     }
 }

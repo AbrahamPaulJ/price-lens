@@ -24,6 +24,23 @@ const kept = async <T>(cache: Cache, k: string, seconds: number, make: () => Pro
   const x = await make(); await cache.put(k, JSON.stringify(x), seconds); return x;
 };
 
+/** A Solana coin's address checked with CoinGecko. `listed: false` when CoinGecko has never seen the address. */
+export async function token(get: Get, address: string) {
+  const t = await get(`/onchain/networks/solana/tokens/${address}`).catch((e) => { if (String(e).includes(" 404")) return null; throw e; });
+  const a = t?.data?.attributes;
+  if (!a) return { address, listed: false };
+  const id: string | null = a.coingecko_coin_id ?? null;
+  // The address CoinGecko lists for that coin on Solana: a copy can borrow a coin's name, but not its address.
+  const coin = id ? await get(`/coins/${id}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false`) : null; // no answer: a 502, never cached
+  const info = await get(`/onchain/networks/solana/tokens/${address}/info`).catch(() => null);
+  const n = (x: unknown) => (x == null || x === "" || !Number.isFinite(Number(x)) ? null : Number(x));
+  return {
+    address: a.address ?? address, listed: true, name: a.name ?? null, symbol: a.symbol ?? null, decimals: n(a.decimals),
+    coingecko_coin_id: id, coin_address: coin?.platforms?.solana ?? null, price_usd: n(a.price_usd),
+    freeze_authority: info?.data?.attributes?.freeze_authority ?? null,
+  };
+}
+
 export async function api(url: URL, get: Get, cache: Cache, tap?: string): Promise<Response> {
   const q = url.searchParams, send = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json; charset=utf-8" } });
   try {
@@ -48,6 +65,13 @@ export async function api(url: URL, get: Get, cache: Cache, tap?: string): Promi
       const l: any[] = d.data?.attributes?.balances ?? [];
       return send(l.filter((b) => b.coingecko_coin_id && Number(b.value_usd) >= 1).sort((a, b) => b.value_usd - a.value_usd).slice(0, 12)
         .map((b) => ({ id: b.coingecko_coin_id, symbol: b.symbol, name: b.name, amount: Number(b.balance), usd: Math.round(Number(b.value_usd) * 100) / 100 })));
+    }
+    // A coin a payment code asks for, as CoinGecko sees it on Solana's main network: its name, decimals, CoinGecko coin and,
+    // for a listed coin, the Solana address CoinGecko gives that coin. The app pays only when the code's address IS that address.
+    if (url.pathname === "/api/token") {
+      const m = q.get("address") ?? "";
+      if (!ADDRESS.test(m)) return send({ error: "That isn't a Solana address." }, 400);
+      return send(await kept(cache, "t:" + m, 600, () => token(get, m)));
     }
     // Devnet play money for trying a payment: a signed gift the phone sends to Solana. Once an hour per wallet, 80 a day in all.
     if (url.pathname === "/api/drip") {

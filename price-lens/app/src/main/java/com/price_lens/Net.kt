@@ -53,6 +53,9 @@ object Net {
         return List(a.length()) { a.getJSONObject(it).let { o -> Held(o.getString("id"), o.getString("symbol"), o.getDouble("amount"), o.getDouble("usd")) } }
     }
 
+    /** A coin's address checked with CoinGecko (main network only): what it is, and the address CoinGecko lists for that coin. */
+    suspend fun token(mint: String, server: String = BuildConfig.SERVER): Listed = Listed.from(JSONObject(text("$server/api/token?address=$mint")))
+
     private suspend fun rpc(method: String, params: String, url: String = if (mainnet) MAINNET else DEVNET): JSONObject {
         val d = JSONObject(text(url, """{"jsonrpc":"2.0","id":1,"method":"$method","params":$params}"""))
         d.optJSONObject("error")?.let { throw IllegalStateException(it.optString("message", "Solana said no")) }
@@ -60,6 +63,10 @@ object Net {
     }
     suspend fun blockhash(): String = rpc("getLatestBlockhash", """[{"commitment":"confirmed"}]""").getJSONObject("result").getJSONObject("value").getString("blockhash")
     suspend fun balance(address: String): Long = rpc("getBalance", """["$address",{"commitment":"confirmed"}]""").getJSONObject("result").getLong("value")
+    /** An account on the network being paid: the program that owns it and its data, or null if there is none. */
+    suspend fun account(address: String): Pair<String, ByteArray>? =
+        rpc("getAccountInfo", """["$address",{"encoding":"base64","commitment":"confirmed"}]""").getJSONObject("result").optJSONObject("value")
+            ?.let { it.getString("owner") to java.util.Base64.getDecoder().decode(it.getJSONArray("data").getString(0)) }
     /** Where a payment stands on Solana: "processed", "confirmed" or "finalized"; "failed" if Solana refused it; null if not seen yet. */
     suspend fun status(signature: String): String? {
         val v = rpc("getSignatureStatuses", """[["$signature"],{"searchTransactionHistory":true}]""").getJSONObject("result").getJSONArray("value")
