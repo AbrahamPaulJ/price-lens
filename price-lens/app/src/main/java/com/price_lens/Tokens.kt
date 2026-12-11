@@ -32,7 +32,8 @@ object Tokens {
     const val TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
     const val ATA = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
     /** USD Coin on Solana's main network, as CoinGecko lists it (`/coins/usd-coin`, platforms.solana; checked 2026-12-11).
-     *  Only used to explain a network mix-up: the payment check itself asks CoinGecko. */
+     *  The payment check asks CoinGecko, and CoinGecko's answer must also name this address: if our server were ever made
+     *  to lie (say, calling a dearer coin "usd-coin"), the two would disagree and nothing would be paid. */
     const val USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
     /** Circle's test USDC on devnet (6 decimals, classic token program; checked on devnet 2026-12-11). CoinGecko has no devnet
      *  data, so on devnet this list is the check, and the screen says so. */
@@ -68,13 +69,28 @@ object Tokens {
         val copy = listOf(l.name, l.symbol).any { it != null && (it.contains("USDC", true) || it.contains("USD Coin", true)) }
         val isUsdc = l.coingeckoId == USDC_ID && l.address == mint && l.coinAddress == mint
         return when {
+            // The answer must be about the address that was asked.
+            l.address != mint -> no(mint, "The coin check answered about another address, so Price Lens won't pay this code. Nothing was sent.")
             !l.listed -> no(mint, "CoinGecko doesn't know the coin this code asks for (${short(mint)}). Price Lens won't pay it. Nothing was sent.")
             !isUsdc && (copy || l.coingeckoId == USDC_ID) ->
                 no(mint, "This coin is called $symbol, but it is not the USD Coin CoinGecko lists (${short(USDC)}). It may be a copy. Price Lens won't pay it. Nothing was sent.", symbol, name)
             !isUsdc -> no(mint, "Price Lens pays codes in SOL or USDC for now, and this one asks for $name ($symbol). Nothing was sent.", symbol, name)
+            mint != USDC -> no(mint, "CoinGecko's answer names ${short(mint)} as USD Coin, but the USD Coin Price Lens knows is ${short(USDC)}. The two must agree, so Price Lens won't pay it. Nothing was sent.", symbol, name)
+            l.decimals != null && l.decimals !in 0..18 -> no(mint, "CoinGecko's answer gives this coin ${l.decimals} decimals, which can't be right, so the amount can't be checked. Nothing was sent.", symbol, name)
             l.decimals == null -> no(mint, "CoinGecko doesn't say how many decimals this coin has, so the amount can't be checked. Nothing was sent.", symbol, name)
             else -> CoinCheck(mint, true, symbol, name, l.decimals, "CoinGecko", "$name: the one CoinGecko lists for Solana (${short(mint)}).")
         }
+    }
+
+    /** Whether a check was made for the network now being paid: a devnet check never lets a real payment through, or the other way round. */
+    fun forNetwork(c: CoinCheck, mainnet: Boolean): Boolean = (c.by != DEVNET_LIST) == mainnet
+
+    /** A price in money turned into the coin's smallest units at [price] (money for one coin), rounded to the nearest unit.
+     *  Null when there is no usable price or the result is not a positive amount that fits: never a guess. */
+    fun unitsFor(money: Double, price: Double?, decimals: Int): Long? {
+        if (price == null || !price.isFinite() || price <= 0 || !money.isFinite() || money <= 0 || decimals !in 0..18) return null
+        val n = money / price; if (!n.isFinite()) return null
+        return runCatching { BigDecimal(n).setScale(decimals, java.math.RoundingMode.HALF_UP).unscaledValue().longValueExact() }.getOrNull()?.takeIf { it > 0 }
     }
 
     /** A code's amount must fit the coin's decimals: "1.0000001" USDC (6 decimals) is a broken code, and is never rounded. */

@@ -26,6 +26,8 @@ object Pay {
     private val SYSTEM = ByteArray(32)
     private val MEMO = Base58.decode("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr")
     private val ADDRESS = Regex("^[1-9A-HJ-NP-Za-km-z]{32,44}$")
+    /** A Solana Pay amount: plain digits with an optional decimal part. No sign, no exponent ("1e3"), as the rules ask. */
+    private val AMOUNT = Regex("^(\\d+(\\.\\d*)?|\\.\\d+)$")
 
     fun isAddress(s: String) = ADDRESS.matches(s) && runCatching { Base58.decode(s).size }.getOrNull() == 32
 
@@ -37,9 +39,11 @@ object Pay {
         val body = if (t.startsWith("solana:", ignoreCase = true)) t.substring(7) else t
         val to = body.substringBefore('?')
         if (!isAddress(to)) return null
-        val pairs = body.substringAfter('?', "").split('&').filter { '=' in it }.map { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('='), "UTF-8") }
+        // A code with a broken %-escape is refused, not a crash: the camera reads whatever is put in front of it.
+        val pairs = runCatching { body.substringAfter('?', "").split('&').filter { '=' in it }.map { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('='), "UTF-8") } }.getOrNull() ?: return null
         val q = pairs.toMap()
         val amount = q["amount"]?.let { a ->
+            if (!AMOUNT.matches(a)) return null
             val d = runCatching { BigDecimal(a) }.getOrNull() ?: return null
             if (d.signum() < 0 || d.stripTrailingZeros().scale() > 9) return null
             d.takeIf { it.signum() > 0 }
@@ -48,7 +52,9 @@ object Pay {
         if (refs.any { !isAddress(it) } || refs.distinct().size != refs.size || to in refs) return null
         val token = q["spl-token"]
         if (token != null && (!isAddress(token) || token == to || token in refs || pairs.count { it.first == "spl-token" } > 1)) return null
-        return Ask(to, if (token == null) amount?.movePointRight(9)?.longValueExact() else null, q["label"], q["message"], token, refs,
+        // More SOL than a 64-bit count of lamports can hold is a broken code, refused like the others (it used to crash).
+        val lamports = if (token == null && amount != null) runCatching { amount.movePointRight(9).longValueExact() }.getOrNull() ?: return null else null
+        return Ask(to, lamports, q["label"], q["message"], token, refs,
             q["memo"]?.takeIf { it.isNotEmpty() }, if (token != null) amount else null)
     }
 

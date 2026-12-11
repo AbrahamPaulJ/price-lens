@@ -29,7 +29,7 @@ export async function token(get: Get, address: string) {
   const t = await get(`/onchain/networks/solana/tokens/${address}`).catch((e) => { if (String(e).includes(" 404")) return null; throw e; });
   const a = t?.data?.attributes;
   if (!a) return { address, listed: false };
-  const id: string | null = a.coingecko_coin_id ?? null;
+  const id: string | null = typeof a.coingecko_coin_id === "string" && ID.test(a.coingecko_coin_id) ? a.coingecko_coin_id : null;
   // The address CoinGecko lists for that coin on Solana: a copy can borrow a coin's name, but not its address.
   const coin = id ? await get(`/coins/${id}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false`) : null; // no answer: a 502, never cached
   const info = await get(`/onchain/networks/solana/tokens/${address}/info`).catch(() => null);

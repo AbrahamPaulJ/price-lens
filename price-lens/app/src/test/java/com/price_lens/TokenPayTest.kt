@@ -110,12 +110,57 @@ class TokenPayTest {
             Tokens.check(CLAIM, true, base).let { assertFalse(it.ok); assertTrue(it.say, it.say.contains("not the USD Coin CoinGecko lists")) }
             Tokens.check(BONK, true, base).let { assertFalse(it.ok); assertTrue(it.say, it.say.contains("SOL or USDC for now")) }
             Tokens.check(NONE, true, base).let { assertFalse(it.ok); assertTrue(it.say, it.say.contains("CoinGecko doesn't know")) }
-            Tokens.check(NODEC, true, base).let { assertFalse(it.ok); assertTrue(it.say, it.say.contains("decimals")) }
+            // An answer that calls another address USD Coin (our server made to lie): CoinGecko's answer and the address Price Lens knows must agree.
+            Tokens.check(NODEC, true, base).let { assertFalse(it.ok); assertTrue(it.say, it.say.contains("The two must agree")) }
             // CoinGecko down (our server answers 502): refused, never paid unchecked.
             Tokens.check(DOWN, true, base).let { assertFalse(it.ok); assertTrue(it.say, it.say.contains("couldn't be asked")) }
             // Devnet never asks the server.
             val before = asked.size; assertTrue(Tokens.check(DEV, false, base).ok); assertEquals(before, asked.size)
         } finally { server.stop(0) }
+    }
+
+    @Test fun theAnswerMustAgreeWithTheAddressPriceLensKnows() {
+        fun usdc(address: String, decimals: Int? = 6, coin: String? = address) = Listed(address, true, "USD Coin", "USDC", decimals, "usd-coin", coin, 1.0, null)
+        assertTrue(Tokens.judge(USDC, true, usdc(USDC)).ok)
+        // A lying answer: a dearer coin (8 decimals, as on Solana) presented as CoinGecko's USD Coin at its own address.
+        Tokens.judge(BONK, true, usdc(BONK, 8)).let { assertFalse(it.ok); assertTrue(it.say, it.say.contains("The two must agree")) }
+        // An answer about another address than the one asked.
+        Tokens.judge(BONK, true, usdc(USDC)).let { assertFalse(it.ok); assertTrue(it.say, it.say.contains("another address")) }
+        // The real address, but no decimals or absurd ones: the amount can't be checked.
+        Tokens.judge(USDC, true, usdc(USDC, null)).let { assertFalse(it.ok); assertTrue(it.say, it.say.contains("decimals")) }
+        Tokens.judge(USDC, true, usdc(USDC, 77)).let { assertFalse(it.ok); assertTrue(it.say, it.say.contains("77 decimals")) }
+        // CoinGecko no longer lists that address for usd-coin: refused.
+        assertFalse(Tokens.judge(USDC, true, usdc(USDC, coin = CLAIM)).ok); assertFalse(Tokens.judge(USDC, true, usdc(USDC, coin = null)).ok)
+    }
+
+    @Test fun aCheckOnlyCountsForItsOwnNetwork() {
+        val dev = Tokens.judge(DEV, false, null); val real = Tokens.judge(USDC, true, Listed(USDC, true, "USD Coin", "USDC", 6, "usd-coin", USDC, 1.0, null))
+        assertTrue(Tokens.forNetwork(dev, false)); assertFalse(Tokens.forNetwork(dev, true))
+        assertTrue(Tokens.forNetwork(real, true)); assertFalse(Tokens.forNetwork(real, false))
+    }
+
+    @Test fun turnsACameraPriceIntoExactUnitsOrNothing() {
+        assertEquals(4_500_000L, Tokens.unitsFor(4.5, 1.0, 6))
+        assertEquals(4_499_550L, Tokens.unitsFor(4.5, 1.0001, 6)) // 4.49955004..., to the nearest unit
+        assertEquals(2_947_341L, Tokens.unitsFor(4.5, 1.5268, 6)) // A$4.50 at A$1.5268 a USDC
+        assertNull(Tokens.unitsFor(4.5, null, 6)); assertNull(Tokens.unitsFor(4.5, 0.0, 6)); assertNull(Tokens.unitsFor(4.5, -1.0, 6))
+        assertNull(Tokens.unitsFor(4.5, Double.NaN, 6)); assertNull(Tokens.unitsFor(Double.POSITIVE_INFINITY, 1.0, 6)); assertNull(Tokens.unitsFor(0.0, 1.0, 6))
+        assertNull(Tokens.unitsFor(0.0000001, 1.0, 6)) // rounds to nothing: no payment
+        assertNull(Tokens.unitsFor(1e30, 1.0, 6)) // more than 64 bits can hold: never cut short
+        assertNull(Tokens.unitsFor(4.5, 1e-300, 6))
+    }
+
+    @Test fun brokenCodesAreRefusedNotCrashed() {
+        // Each of these used to throw (and the camera reads whatever is put in front of it), or was read against the Solana Pay rules.
+        assertNull(Pay.parse("solana:$T?amount=99999999999999999999")) // more SOL than lamports can count
+        assertNull(Pay.parse("solana:$T?amount=1&label=%zz")); assertNull(Pay.parse("solana:$T?amount=1&memo=%"))
+        assertNull(Pay.parse("solana:$T?amount=1e3")); assertNull(Pay.parse("solana:$T?amount=1e3&spl-token=$USDC")) // no exponents
+        assertNull(Pay.parse("solana:$T?amount=%2B1")); assertNull(Pay.parse("solana:$T?amount=0x10")); assertNull(Pay.parse("solana:$T?amount=1%200"))
+        // Still read: a whole number, a leading dot, a trailing dot, and the most SOL that fits.
+        assertEquals(1_000_000_000L, Pay.parse("solana:$T?amount=1")!!.lamports); assertEquals(500_000_000L, Pay.parse("solana:$T?amount=.5")!!.lamports)
+        assertEquals(1_000_000_000L, Pay.parse("solana:$T?amount=1.")!!.lamports); assertEquals(9_000_000_000_000_000_000L, Pay.parse("solana:$T?amount=9000000000")!!.lamports)
+        // A huge coin amount is read (the coin's decimals are not known yet) and then refused by the units check.
+        assertNull(Tokens.units(Pay.parse("solana:$T?amount=99999999999999999999&spl-token=$USDC")!!.amount!!, 6))
     }
 
     @Test fun refusesAnAmountThatDoesNotFitTheCoin() {

@@ -29,6 +29,14 @@ test("a look-alike keeps its own name and has no CoinGecko coin", async () => {
   assert.equal(body.listed, true); assert.equal(body.coingecko_coin_id, null); assert.equal(body.coin_address, null); assert.equal(body.symbol, "USDC-SOL");
 });
 
+test("a coin id that is not a plain CoinGecko id is dropped, never put in a request", async () => {
+  const odd = "7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV", seen: string[] = [];
+  const g: Get = async (path) => { seen.push(path); if (path.endsWith(odd)) return { data: { attributes: { address: odd, name: "X", symbol: "X", decimals: 6, coingecko_coin_id: "usd-coin/../../key?x=" } } }; throw new Error("CoinGecko answered 404"); };
+  const { body } = await call(odd, g);
+  assert.equal(body.coingecko_coin_id, null); assert.equal(body.coin_address, null);
+  assert.equal(seen.some((p) => p.startsWith("/coins/")), false);
+});
+
 test("an address CoinGecko has never seen is not listed", async () => {
   assert.deepEqual((await call(NONE)).body, { address: NONE, listed: false });
 });

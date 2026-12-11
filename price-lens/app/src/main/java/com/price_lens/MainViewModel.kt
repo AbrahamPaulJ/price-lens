@@ -212,7 +212,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val c = s.coin?.takeIf { it.ok && it.mint == a.token } ?: return null
         val id = Tokens.USDC_ID
         val units = if (a.amount != null) Tokens.units(a.amount, c.decimals) ?: return null
-            else s.picked?.let { p -> price(id, p.currency)?.let { BigDecimal(p.amount / it).setScale(c.decimals, RoundingMode.HALF_UP).unscaledValue().toLong() } } ?: return null
+            else s.picked?.let { p -> Tokens.unitsFor(p.amount, price(id, p.currency), c.decimals) } ?: return null
         if (units <= 0) return null
         val n = BigDecimal.valueOf(units, c.decimals).toDouble()
         val (m, cur) = if (a.amount == null) s.picked!!.amount to s.picked.currency else (price(id, s.home)?.let { n * it } ?: 0.0) to s.home
@@ -247,6 +247,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         })
         if (System.currentTimeMillis() > q.until) { requote(); return@launch say("That price was over a minute old, so here is a new one. Check it, then pay.") }
         val real = s.mainnet; val net = if (real) "mainnet" else "devnet"
+        // The held amount must be in what the code asks for: lamports are never sent as USDC units, or the other way round.
+        if ((ask.token == null) != (q.coin == "SOL" && q.decimals == 9)) { _ui.update { it.copy(quote = null) }; checkCoin(ask); return@launch say("The price changed while the code was checked. Check the new one, then pay.") }
         if (real) {
             val usd = q.usd ?: return@launch say("There's no dollar price for ${q.coin} right now, so Price Lens can't check the limit. Try again in a minute.")
             if (usd > REAL_LIMIT_USD) return@launch say("Real payments are limited to US$${REAL_LIMIT_USD.toInt()} for now, and this one is about US$${"%.2f".format(usd)}. Nothing was sent.")
@@ -279,6 +281,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val mint = ask.token!!
         if (c == null || c.mint != mint) refuse("Still checking this coin. Try again in a moment.")
         if (!c.ok) refuse(c.say)
+        if (!Tokens.forNetwork(c, real)) refuse("This coin was checked for the other network. Close the code and scan it again. Nothing was sent.")
+        if (ask.to == from) refuse("This code pays your own wallet, so there is nothing to send.")
         if (q.coin != c.symbol || q.decimals != c.decimals) refuse("The price changed while the coin was checked. Get a new price, then pay.")
         Net.account(mint).let { Tokens.mintRefusal(it?.first, it?.second, c.decimals) }?.let { refuse(it) }
         val sol = Net.balance(from); _ui.update { it.copy(solBalance = sol) }
