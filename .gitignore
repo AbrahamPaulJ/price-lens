@@ -18,3 +18,5 @@ video/work/
 video/*.mp4
 CLAUDE.md
 claude-yolo.bat
+research/session-*/clips/
+research/session-*/cards.html
