@@ -27,6 +27,6 @@ The camera: prices are read on your phone. No picture or text from the camera le
 Prices: the app asks this server for coin prices. The server asks CoinGecko and keeps answers for a minute.
 Your wallet: if you connect one, the app sends its public address to this server to list the coins it holds (CoinGecko data), and to the tap to send test SOL. Addresses are kept in memory for at most an hour, to limit the tap. Nothing is stored or sold.
 Payments: your wallet signs them on your phone. The server never sees or holds your keys.
-Devnet only: test payments use play money.
+Networks: devnet is the default, and its payments and test SOL are play money. Real SOL is spent only if you turn on "Use real SOL" in the app, up to US$50 a payment, and your wallet shows each payment and asks you to approve it. The test SOL tap is devnet only.
 Powered by Coingecko API: https://www.coingecko.com/en/api
 `;
