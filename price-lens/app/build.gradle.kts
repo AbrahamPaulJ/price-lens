@@ -21,7 +21,7 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "SERVER", "\"https://price-lens.whodumpit.workers.dev\"")
+        buildConfigField("String", "SERVER", "\"https://price-lens.longtail-apps.workers.dev\"")
         // Seeker and other recent Android phones are arm64. This keeps the APK small.
         ndk { abiFilters += listOf("arm64-v8a") }
     }

@@ -43,7 +43,7 @@ Tap **Devnet** in the top bar and choose **Use real SOL** to pay shops on Solana
 - Reads all five prices from a photo of the test card, each with the right money (a sign on the next line is never borrowed).
 - Looks up a real .skr name on the phone and shows its owner's Seeker Genesis Token number.
 - Unit tests: price reading in ten formats and line by line, Solana Pay codes (exact amounts to the lamport, references, memos, broken codes refused), the transfer (byte for byte the same as @solana/web3.js), and the .skr account address (the same as `@solana-mobile/skr-domain`).
-- Server: [health](https://price-lens.whodumpit.workers.dev/api/health), [privacy](https://price-lens.whodumpit.workers.dev/privacy), and the [asset links](https://price-lens.whodumpit.workers.dev/.well-known/assetlinks.json) that let wallets verify the app.
+- Server: [health](https://price-lens.longtail-apps.workers.dev/api/health), [privacy](https://price-lens.longtail-apps.workers.dev/privacy), and the [asset links](https://price-lens.longtail-apps.workers.dev/.well-known/assetlinks.json) that let wallets verify the app.
 
 ## What it does
 
