@@ -46,7 +46,7 @@ test("/api/trend gives each coin's 7- and 30-day change, a thinned sparkline, an
   assert.deepEqual(Object.keys(body.coins).sort(), ["bonk", "solana"]);
   assert.equal(body.coins.solana.change_7d, -0.1219); assert.equal(body.coins.solana.change_30d, -30.9623); assert.equal(body.coins.solana.spark.length, 40);
   assert.equal(body.coins.bonk.change_30d, null); assert.deepEqual(body.coins.bonk.spark, []); // missing is null, never 0
-  assert.deepEqual(body.sol_30d[0], [1794528000, 119.935]); // 12 Nov 2026 00:00 UTC, in seconds
+  assert.deepEqual(body.sol_30d[0], [1794528000, 119.935]); // 13 Nov 2026 00:00 UTC, in seconds
   assert.equal(body.sol_30d.length, 4);
 });
 
