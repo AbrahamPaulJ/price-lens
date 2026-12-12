@@ -1,6 +1,6 @@
 {
   "voice": "af_heart",
-  "speed": 1.05,
+  "speed": 1.12,
   "note": "One scene per beat. kind: card (a full-frame title, drawn by cards.py) or phone (a clip in work/clips/<id>.mp4: read, worth and connect filmed Dec 5 to 6 by record.py; the real-*, usdc-* and refuse-* scenes cut from the Dec 12 2026 filming by make_clips.py, see cuts.json). text is the caption, say what the voice is given where it needs help. captions: false where the card already shows the words. Figures must match the README and the chain.",
   "beats": [
     {
@@ -10,7 +10,7 @@
       "title": "A$6.50 for a coffee.",
       "sub": "What's that in SOL?",
       "text": "A coffee costs six fifty. What is that in SOL? Or in USDC? Most people have no idea.",
-      "say": "A coffee costs six dollars fifty. What is that in sol? Or in U S D C? Most people have no idea."
+      "say": "A coffee costs six dollars fifty. What is that in sol? Or in USD-C? Most people have no idea."
     },
     {
       "id": "title",
@@ -30,15 +30,15 @@
       "id": "worth",
       "kind": "phone",
       "seconds": 10,
-      "text": "Tap a price. Six fifty is 0.075 SOL, or 4.28 USDC, at CoinGecko's live price in 44 currencies. SOL moved a lot today. USDC holds its value.",
-      "say": "Tap a price. Six fifty is zero point zero seven five sol, or four twenty eight in U S D C, at CoinGecko's live price, in forty four currencies. Sol moved a lot today. U S D C holds its value."
+      "text": "Tap a price. Six fifty is 0.078 SOL, or 4.28 USDC, at CoinGecko's live price in 44 currencies. SOL moved a lot today. USDC holds its value.",
+      "say": "Tap a price. Six fifty is zero point zero seven eight sol, or four twenty eight in USD-C, at CoinGecko's live price, in forty four currencies. Sol moved a lot today. USD-C holds its value."
     },
     {
       "id": "connect",
       "kind": "phone",
       "seconds": 8,
       "text": "Connect a wallet with Seeker Connect. Devnet is the default, so anyone can try every step with Solana Mobile's test wallet.",
-      "say": "Connect a wallet with Seeker Connect. Dev net is the default, so anyone can try every step with Solana Mobile's test wallet."
+      "say": "Connect a wallet with Seeker Connect. Dev-net is the default, so anyone can try every step with Solana Mobile's test wallet."
     },
     {
       "id": "real-pay",
@@ -64,21 +64,21 @@
       "kind": "phone",
       "seconds": 10,
       "text": "Codes can ask for USDC too. Price Lens checks the coin first. On devnet it uses its own list, because CoinGecko covers Solana's main network.",
-      "say": "Codes can ask for U S D C too. Price Lens checks the coin first. On dev net it uses its own list, because CoinGecko covers Solana's main network."
+      "say": "Codes can ask for USD-C too. Price Lens checks the coin first. On dev-net it uses its own list, because CoinGecko covers Solana's main network."
     },
     {
       "id": "usdc-pay",
       "kind": "phone",
       "seconds": 16,
       "text": "Pay hands it to Solana Mobile's test wallet. Approve, send, and 1.5 USDC reaches the shop on devnet. Solana confirmed it.",
-      "say": "Pay hands it to Solana Mobile's test wallet. Approve, send, and one point five U S D C reaches the shop on dev net. Solana confirmed it."
+      "say": "Pay hands it to Solana Mobile's test wallet. Approve, send, and one point five USD-C reaches the shop on dev-net. Solana confirmed it."
     },
     {
       "id": "refuse-copy",
       "kind": "phone",
       "seconds": 10,
       "text": "Price Lens won't pay what it can't check. This coin is called USDC-SOL, but it is not the USD Coin CoinGecko lists. Nothing is sent.",
-      "say": "Price Lens won't pay what it can't check. This coin is called U S D C dash sol, but it is not the U S D Coin CoinGecko lists. Nothing is sent."
+      "say": "Price Lens won't pay what it can't check. This coin is called USD-C dash sol, but it is not the USD Coin CoinGecko lists. Nothing is sent."
     },
     {
       "id": "refuse-bonk",
@@ -91,7 +91,7 @@
       "kind": "phone",
       "seconds": 10.5,
       "text": "Real USDC is matched against CoinGecko's own listing. And a real money code can't be paid with play money.",
-      "say": "Real U S D C is matched against CoinGecko's own listing. And a real money code can't be paid with play money."
+      "say": "Real USD-C is matched against CoinGecko's own listing. And a real money code can't be paid with play money."
     },
     {
       "id": "proof",
@@ -100,7 +100,7 @@
       "title": "Paid on Solana",
       "sub": "Real SOL, main network: 5aJLarA8...r4b9ntk. Test USDC, devnet: 7T9wyMo7...uaiVi1m. Both on Solscan. Corner Cafe is a demo shop wallet the Price Lens team holds.",
       "text": "Both payments are on Solscan: real SOL on Solana's main network, and test USDC on devnet. Corner Cafe is a demo shop wallet we hold.",
-      "say": "Both payments are on Solscan: real sol on Solana's main network, and test U S D C on dev net. Corner Cafe is a demo shop wallet we hold."
+      "say": "Both payments are on Solscan: real sol on Solana's main network, and test USD-C on dev-net. Corner Cafe is a demo shop wallet we hold."
     },
     {
       "id": "seeker",
@@ -117,7 +117,7 @@
       "title": "Price Lens",
       "sub": "Prices: Powered by Coingecko API · Payments: Solana Pay and Seeker Connect · APK on GitHub",
       "text": "Price Lens. Prices from CoinGecko, payments on Solana. The APK is on GitHub.",
-      "say": "Price Lens. Prices from CoinGecko, payments on Solana. The A P K is on GitHub."
+      "say": "Price Lens. Prices from CoinGecko, payments on Solana. The A-P-K is on GitHub."
     }
   ]
 }

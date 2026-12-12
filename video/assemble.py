@@ -30,13 +30,14 @@ for i, b in enumerate(script["beats"]):
     out = SEG / f"{i:02d}-{b['id']}.mp4"
     cut = json.loads(clip.with_suffix(".json").read_text())["from"] if clip.with_suffix(".json").exists() else 0
     if b["kind"] == "phone" and clip.exists():
-        # The phone screen, full height, on the app's ink background; held on its last frame if the line runs longer.
-        v = f"[0:v]scale=-2:1040:flags=lanczos,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color={INK},fps=30,tpad=stop_mode=clone:stop_duration={dur},trim=0:{dur},setsar=1,format=yuv420p[v]"
+        # Portrait: the phone screen (status and navigation bars cropped) fills the top, a band below it holds the captions;
+        # held on its last frame if the line runs longer.
+        v = f"[0:v]crop=1080:2100:0:100,scale=-2:1660:flags=lanczos,pad=1080:1920:(ow-iw)/2:10:color={INK},fps=30,tpad=stop_mode=clone:stop_duration={dur},trim=0:{dur},setsar=1,format=yuv420p[v]"
         ff("-ss", str(cut), "-i", str(clip), *voice, "-filter_complex", v + ";" + aud, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-b:a", "160k", str(out))
     else:
         img = card if card.exists() else None
-        src = ["-loop", "1", "-i", str(img)] if img else ["-f", "lavfi", "-i", f"color=c={INK}:s=1920x1080"]
-        v = f"[0:v]scale=1920:1080,fps=30,trim=0:{dur},setsar=1,format=yuv420p[v]"
+        src = ["-loop", "1", "-i", str(img)] if img else ["-f", "lavfi", "-i", f"color=c={INK}:s=1080x1920"]
+        v = f"[0:v]scale=1080:1920,fps=30,trim=0:{dur},setsar=1,format=yuv420p[v]"
         if not img: v = f"[0:v]drawtext=text='{b['id']} (to be filmed)':fontcolor=white:fontsize=60:x=(w-tw)/2:y=(h-th)/2,fps=30,trim=0:{dur},setsar=1,format=yuv420p[v]"
         ff(*src, *voice, "-filter_complex", v + ";" + aud, "-map", "[v]", "-map", "[a]", "-t", str(dur), "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-b:a", "160k", str(out))
     plan.append({"id": b["id"], "start": at, "speech": speech[b["id"]], "dur": dur}); at += dur
@@ -48,17 +49,15 @@ subprocess.run([sys.executable, str(HERE / "music.py")], check=True)
 # Voice and music: the music ducks whenever the voice speaks; loudness set for the web.
 mix = ("[0:a]asplit=2[voice][key];[1:a]volume=0.32[bed];[bed][key]sidechaincompress=threshold=0.015:ratio=10:attack=15:release=450[duck];"
        "[voice][duck]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]")
-# The picture shrinks to leave a band below it: captions go there, never over the picture (Abraham's rule).
-ff("-i", str(WORK / "joined.mp4"), "-i", str(WORK / "music.wav"), "-filter_complex", mix, "-map", "0:v", "-map", "[a]",
-   "-vf", f"scale=1584:891:flags=lanczos,pad=1920:1080:168:12:color={INK},fps=30,format=yuv420p",
-   "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-c:a", "aac", "-b:a", "160k", str(WORK / "plain.mp4"))
+# Captions go in the band below the phone, never over the picture (Abraham's rule); cards carry no captions.
+ff("-i", str(WORK / "joined.mp4"), "-i", str(WORK / "music.wav"), "-filter_complex", mix, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", str(WORK / "plain.mp4"))
 
 
 def stamp(s):
     ms = int(round(s * 1000)); return "%02d:%02d:%02d,%03d" % (ms // 3600000, ms % 3600000 // 60000, ms % 60000 // 1000, ms % 1000)
 
 
-def chunks(text, limit=64):
+def chunks(text, limit=52):
     out = []
     for part in re.split(r"(?<=[.?!:])\s+", text):
         while len(part) > limit:
@@ -79,7 +78,7 @@ for b, p in zip(script["beats"], plan):
 final = HERE / "price-lens-demo.mp4"
 if SKILL and (SKILL / "scripts" / "caption.py").exists():
     subprocess.run([sys.executable, str(SKILL / "scripts" / "caption.py"), str(WORK / "plain.mp4"), "--srt", str(HERE / "price-lens-demo.srt"),
-                    "--font", "Geist", "--fonts-dir", str(HERE / "fonts"), "--bold", "--size", "15", "--max-lines", "2", "--margin", "7",
+                    "--font", "Geist", "--fonts-dir", str(HERE / "fonts"), "--bold", "--size", "7.5", "--max-lines", "2", "--margin", "4",
                     "--karaoke", "--karaoke-style", "word", "--karaoke-timing", "energy", "--highlight-color", "7CF5C4", "--animate", "pop",
                     "--preset", "slow", "--quality", "22", "--overwrite", "-o", str(WORK / "captioned.mp4")], check=True)
     ff("-i", str(WORK / "captioned.mp4"), "-c", "copy", "-movflags", "+faststart", str(final))

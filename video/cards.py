@@ -1,4 +1,4 @@
-"""Draws the full-frame title cards of video/script.json (kind: card) into work/cards/<id>.png, 1920x1080,
+"""Draws the full-frame title cards of video/script.json (kind: card) into work/cards/<id>.png, 1080x1920 (portrait),
 in the app's own colours: ink background, mint and paper text, the lens icon.
 
 usage: python video/cards.py
@@ -26,12 +26,12 @@ def lens(d, cx, cy, r):
 
 for beat in json.loads((HERE / "script.json").read_text(encoding="utf-8"))["beats"]:
     if beat["kind"] != "card": continue
-    im = Image.new("RGB", (1920, 1080), INK); d = ImageDraw.Draw(im)
-    lens(d, 960, 330, 90)
-    t = beat["title"]; f = font(118 if len(t) < 16 else 96)
-    d.text((960, 560), t, font=f, fill=PAPER, anchor="mm")
-    lines = textwrap.wrap(beat.get("sub", ""), 56)
+    im = Image.new("RGB", (1080, 1920), INK); d = ImageDraw.Draw(im)  # portrait, like the phone
+    lens(d, 540, 640, 100)
+    t = beat["title"]; f = font(104 if len(t) < 14 else 84)
+    d.text((540, 900), t, font=f, fill=PAPER, anchor="mm")
+    lines = textwrap.wrap(beat.get("sub", ""), 34)
     for i, line in enumerate(lines):
-        d.text((960, 680 + i * 62), line, font=font(46), fill=MINT if i == 0 and beat["id"] in ("hook", "title") else DIM, anchor="mm")
+        d.text((540, 1030 + i * 58), line, font=font(42), fill=MINT if i == 0 and beat["id"] in ("hook", "title") else DIM, anchor="mm")
     im.save(OUT / f"{beat['id']}.png")
     print("card", beat["id"])

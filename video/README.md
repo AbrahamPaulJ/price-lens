@@ -44,5 +44,5 @@ Every spoken or carded claim, checked against the app, its code or the chain:
 | Bonk refused before the wallet is asked | pay screen text, no Pay button |
 | real USDC matched against CoinGecko's listing | `server/src/api.ts` `/api/token`: `/onchain/networks/solana/tokens/{address}` then `/coins/{id}` |
 | real money code refused on devnet | pay screen text |
-| Corner Cafe is a demo shop wallet the team holds | `CC/.secrets/price-lens-demo-shop.json` (address EetaVutr…KQohx1Cb) |
+| Corner Cafe is a demo shop wallet the team holds | `CC/.secrets/price-lens-demo-shop.json` (address EetaVutr…Kohx1Cb) |
 | 44 currencies, read on the phone itself | README API table; ML Kit text recognition in `Lens.kt` |
