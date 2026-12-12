@@ -12,7 +12,8 @@ import java.net.URLEncoder
 data class Coin(val id: String, val symbol: String, val name: String, val price: Map<String, Double>, val change: Map<String, Double>)
 data class Rates(val at: Long, val coins: List<Coin>, val fiat: List<String>)
 data class Found(val id: String, val symbol: String, val name: String)
-data class Held(val id: String, val symbol: String, val amount: Double, val usd: Double)
+/** A coin a wallet holds; [address] is its token address on Solana (null for answers from before the server said it). */
+data class Held(val id: String, val symbol: String, val amount: Double, val usd: Double, val address: String? = null)
 
 /** Talks to our own server (which holds the CoinGecko key) and to Solana: devnet (play money) unless real money is turned on. */
 object Net {
@@ -50,8 +51,16 @@ object Net {
     /** The coins a wallet holds on Solana's main network, as CoinGecko sees them. */
     suspend fun held(address: String): List<Held> {
         val a = JSONArray(text("${BuildConfig.SERVER}/api/wallet?address=$address"))
-        return List(a.length()) { a.getJSONObject(it).let { o -> Held(o.getString("id"), o.getString("symbol"), o.getDouble("amount"), o.getDouble("usd")) } }
+        return List(a.length()) { a.getJSONObject(it).let { o -> Held(o.getString("id"), o.getString("symbol"), o.getDouble("amount"), o.getDouble("usd"), o.optString("address").ifEmpty { null }?.takeIf { it != "null" }) } }
     }
+
+    /** How the coins moved over 7 and 30 days in [currency], and a month of SOL in that money (CoinGecko, through our server). */
+    suspend fun trend(currency: String, ids: Collection<String>, server: String = BuildConfig.SERVER): Trend =
+        Trend.from(JSONObject(text("$server/api/trend?currency=$currency&ids=${ids.joinToString(",")}")))
+
+    /** CoinGecko's market cap and top pool for token addresses (main network). */
+    suspend fun depth(addresses: Collection<String>, server: String = BuildConfig.SERVER): List<Depth> =
+        Depth.list(JSONArray(text("$server/api/depth?addresses=${addresses.joinToString(",")}")))
 
     /** A coin's address checked with CoinGecko (main network only): what it is, and the address CoinGecko lists for that coin. */
     suspend fun token(mint: String, server: String = BuildConfig.SERVER): Listed = Listed.from(JSONObject(text("$server/api/token?address=$mint")))
@@ -61,6 +70,13 @@ object Net {
         d.optJSONObject("error")?.let { throw IllegalStateException(it.optString("message", "Solana said no")) }
         return d
     }
+    private fun rpcUrl(real: Boolean) = if (real) MAINNET else DEVNET
+    /** The latest payments that name [address] (a split's reference), newest first, on devnet or the main network. */
+    suspend fun signatures(address: String, real: Boolean): JSONArray =
+        rpc("getSignaturesForAddress", """["$address",{"limit":10,"commitment":"confirmed"}]""", rpcUrl(real)).getJSONArray("result")
+    /** A confirmed transaction with its balances before and after, or null if Solana has none (yet). */
+    suspend fun transaction(signature: String, real: Boolean): JSONObject? =
+        rpc("getTransaction", """["$signature",{"encoding":"jsonParsed","commitment":"confirmed","maxSupportedTransactionVersion":0}]""", rpcUrl(real)).optJSONObject("result")
     suspend fun blockhash(): String = rpc("getLatestBlockhash", """[{"commitment":"confirmed"}]""").getJSONObject("result").getJSONObject("value").getString("blockhash")
     suspend fun balance(address: String): Long = rpc("getBalance", """["$address",{"commitment":"confirmed"}]""").getJSONObject("result").getLong("value")
     /** An account on the network being paid: the program that owns it and its data, or null if there is none. */

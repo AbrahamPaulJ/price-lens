@@ -72,6 +72,13 @@ data class UiState(
     val quote: Quote? = null,
     /** For a code that asks for a coin (USDC): whether that coin passed its check, and what the check said. Null while checking. */
     val coin: CoinCheck? = null,
+    /** CoinGecko's 7- and 30-day moves and a month of SOL, in the money of the price on screen. */
+    val trend: Trend? = null,
+    /** For coins the wallet holds, by coin id: CoinGecko's market cap and top pool (only small coins get a line). */
+    val depth: Map<String, Depth> = emptyMap(),
+    /** The bill being split, kept across restarts until the user ends it, and whether its screen is open. */
+    val split: Split? = null,
+    val splitOpen: Boolean = false,
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -90,7 +97,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val seeker get() = if (_ui.value.mainnet) main else devnet
     private val addresses = mutableMapOf<Boolean, String?>()
     private val prefs = application.getSharedPreferences("price-lens", Context.MODE_PRIVATE)
-    private val _ui = MutableStateFlow(UiState(home = prefs.getString("home", null) ?: Prices.local(), history = loadHistory(), mainnet = prefs.getBoolean("mainnet", false)))
+    private val _ui = MutableStateFlow(UiState(home = prefs.getString("home", null) ?: Prices.local(), history = loadHistory(), mainnet = prefs.getBoolean("mainnet", false), split = Splits.load(prefs.getString("split", null))))
     val ui: StateFlow<UiState> = _ui.asStateFlow()
 
     init {
@@ -120,7 +127,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun extra() = (_ui.value.held.map { it.id } + prefs.getStringSet("extra", emptySet())!!).toSet()
     private suspend fun refreshRates() { runCatching { Net.rates(extra()) }.onSuccess { r -> _ui.update { it.copy(rates = r) } }.onFailure { e -> if (_ui.value.rates == null) say(e.message ?: "No prices yet") } }
-    private fun refreshHeld(address: String) = viewModelScope.launch { runCatching { Net.held(address) }.onSuccess { h -> _ui.update { it.copy(held = h) }; refreshRates() } }
+    private fun refreshHeld(address: String) = viewModelScope.launch { runCatching { Net.held(address) }.onSuccess { h -> _ui.update { it.copy(held = h) }; refreshRates(); refreshDepth(h) } }
+    /** CoinGecko's market cap and top pool for the tokens the wallet holds, so a small coin can say how thin its market is. */
+    private suspend fun refreshDepth(held: List<Held>) {
+        val byAddress = held.mapNotNull { h -> h.address?.let { it to h.id } }.toMap()
+        if (byAddress.isEmpty()) return _ui.update { it.copy(depth = emptyMap()) }
+        runCatching { Net.depth(byAddress.keys) }.onSuccess { l -> _ui.update { it.copy(depth = l.mapNotNull { d -> byAddress[d.address]?.let { id -> id to d } }.toMap()) } }
+    }
+    /** The 7- and 30-day moves in [currency], fetched again when the money changes or after five minutes. */
+    private fun refreshTrend(currency: String) = viewModelScope.launch {
+        val t = _ui.value.trend
+        if (t != null && t.currency == currency && System.currentTimeMillis() / 1000 - t.at < 300) return@launch
+        val ids = (_ui.value.rates?.coins?.map { it.id }.orEmpty() + extra()).toSet().ifEmpty { setOf("solana", Tokens.USDC_ID) }
+        runCatching { Net.trend(currency, ids) }.onSuccess { n -> _ui.update { s -> if (s.picked?.currency == currency) s.copy(trend = n) else s } }
+    }
     fun refreshBalance() = viewModelScope.launch { val a = _ui.value.address ?: return@launch; runCatching { Net.balance(a) }.onSuccess { b -> _ui.update { it.copy(solBalance = b) } } }
 
     fun setHome(code: String) { prefs.edit().putString("home", code).apply(); _ui.update { it.copy(home = code, seen = emptyList()) } }
@@ -154,10 +174,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         photoUntil = if (shown.isEmpty()) 0L else System.currentTimeMillis() + 30_000
         _ui.update { it.copy(seen = shown, message = if (shown.isEmpty()) "No price found in that photo." else null) }
     }
-    fun pick(s: Seen?) = _ui.update { it.copy(picked = s, ask = null, showMine = false, message = null) }
+    fun pick(s: Seen?) { _ui.update { it.copy(picked = s, ask = null, showMine = false, message = null) }; s?.let { refreshTrend(it.currency) } }
     fun typed(amount: Double) = pick(Seen(amount, _ui.value.home, "", true))
     /** The confirm step: fix what the camera read before converting or paying. */
-    fun fixPicked(amount: Double? = null, currency: String? = null) = _ui.update { s -> s.copy(picked = s.picked?.let { p -> p.copy(amount = amount ?: p.amount, currency = currency ?: p.currency, guessed = if (currency != null) false else p.guessed) }) }
+    fun fixPicked(amount: Double? = null, currency: String? = null) = _ui.update { s -> s.copy(picked = s.picked?.let { p -> p.copy(amount = amount ?: p.amount, currency = currency ?: p.currency, guessed = if (currency != null) false else p.guessed) }) }.also { currency?.let { refreshTrend(it) } }
     fun scanCodes(on: Boolean) = _ui.update { it.copy(codes = on) }
     fun sawCode(text: String) {
         val a = Pay.parse(text) ?: return
@@ -306,6 +326,58 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         repeat(30) { val st = runCatching { Net.status(signature) }.getOrNull(); if (st == "confirmed" || st == "finalized" || st == "failed") return st; delay(1500) }
         return null
     }
+
+    /** Splits the price on screen between [people] (2 to 10), in SOL or USDC: the bill at CoinGecko's price now, cut into exact
+     *  shares, each a Solana Pay code that pays the connected wallet with its own reference. Replaces any split before it. */
+    fun makeSplit(people: Int, includesMe: Boolean, usdc: Boolean) = viewModelScope.launch {
+        val p = _ui.value.picked ?: return@launch
+        val to = _ui.value.address ?: return@launch say("Connect a wallet first: each share is paid to it.")
+        perform {
+            if (_ui.value.rates?.let { System.currentTimeMillis() / 1000 - it.at > 90 } != false) refreshRates()
+            val real = _ui.value.mainnet; val net = if (real) "mainnet" else "devnet"
+            val decimals = if (usdc) 6 else 9
+            val total = Tokens.unitsFor(p.amount, price(if (usdc) Tokens.USDC_ID else "solana", p.currency), decimals)
+                ?: return@perform "There's no CoinGecko price for that right now. Try again in a minute."
+            val mint = if (!usdc) null else if (real) Tokens.USDC else Tokens.DEVNET_USDC
+            // A USDC share can only arrive in the wallet's USDC account; Solana Pay wallets don't open one for the person paid.
+            if (mint != null && Net.account(Tokens.ata(to, mint)).let { Tokens.account(it?.first, it?.second) }?.takeIf { it.mint == mint && it.owner == to } == null)
+                return@perform "Your wallet has no ${if (real) "" else "devnet test "}USDC account yet, so USDC sent to it couldn't arrive. Split in SOL, or " +
+                    (if (real) "receive some USDC once first." else "get test USDC once (faucet.circle.com, Solana Devnet).")
+            val split = Splits.make(System.currentTimeMillis() / 1000, net, to, if (usdc) "USDC" else "SOL", mint, decimals, p.amount, p.currency, people, includesMe, total)
+                ?: return@perform "That amount is too small to split between $people people."
+            _ui.update { it.copy(split = split, splitOpen = true, picked = null) }; saveSplit()
+            null
+        }
+    }
+    fun openSplit(on: Boolean) = _ui.update { it.copy(splitOpen = on && it.split != null) }
+    fun endSplit() { _ui.update { it.copy(split = null, splitOpen = false) }; saveSplit() }
+
+    /** Looks once on Solana for payments to the split's unpaid shares: the latest transactions that name each share's reference,
+     *  then each confirmed one is checked (it succeeded, and paid at least the share to this wallet, in the right coin).
+     *  Returns whether any share is still unpaid. The split screen calls it every few seconds while it is open. */
+    suspend fun checkSplit(): Boolean {
+        val start = _ui.value.split ?: return false
+        var sp = start
+        val used = sp.shares.mapNotNull { it.tx }.toMutableSet()
+        for (share in start.shares.filter { !it.paid }) {
+            val sigs = runCatching { Net.signatures(share.reference, sp.real) }.getOrNull() ?: continue
+            for (i in 0 until sigs.length()) {
+                val e = sigs.getJSONObject(i); val sig = e.getString("signature")
+                if (sig in used || sig in sp.rejected) continue
+                val status = e.optString("confirmationStatus")
+                if (e.isNull("err") && status != "confirmed" && status != "finalized") continue // look again next time
+                val tx = if (e.isNull("err")) runCatching { Net.transaction(sig, sp.real) }.getOrNull() ?: continue else null
+                val v = if (tx == null) Verdict(false, null, "A payment with this code failed on Solana, so it isn't counted.")
+                    else Splits.verify(status, tx, sp.to, share.units, sp.mint, share.reference)
+                val now = sp.shares.first { it.n == share.n }
+                if (v.ok) { used += sig; sp = sp.copy(shares = sp.shares.map { if (it.n == share.n) now.copy(payer = v.payer, tx = sig, note = null) else it }); break }
+                sp = sp.copy(rejected = sp.rejected + sig, shares = sp.shares.map { if (it.n == share.n) now.copy(note = v.why) else it })
+            }
+        }
+        if (sp != start) { _ui.update { s -> if (s.split?.at == start.at && s.split.to == start.to) s.copy(split = sp) else s }; saveSplit() }
+        return !sp.done
+    }
+    private fun saveSplit() { _ui.value.split?.let { prefs.edit().putString("split", Splits.save(it)).apply() } ?: prefs.edit().remove("split").apply() }
 
     private fun say(m: String) { _ui.update { it.copy(message = m) } }
     private suspend fun perform(action: suspend () -> String?) {

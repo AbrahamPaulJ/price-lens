@@ -127,6 +127,7 @@ fun App(s: UiState, vm: MainViewModel, host: ComponentActivity) {
             // Which money payments use: devnet (play money, the default) or real SOL.
             if (s.mainnet) Pill("Real SOL", Real, Paper) { network = true } else Pill("Devnet") { network = true }
             Spacer(Modifier.weight(1f))
+            s.split?.let { sp -> Pill("Split ${sp.paidCount}/${sp.shares.size}", if (sp.done) Up else Ink.copy(alpha = .75f)) { vm.openSplit(true) }; Spacer(Modifier.width(8.dp)) }
             if (s.history.isNotEmpty()) { Pill("Paid ${s.history.size}") { history = true }; Spacer(Modifier.width(8.dp)) }
             if (s.address == null) Pill("Connect wallet", Mint, Ink) { vm.connect(host) }
             else Pill((s.me?.name ?: "${s.address.take(4)}…${s.address.takeLast(4)}") + (s.me?.genesis?.let { " · Seeker #$it" } ?: "") + (s.solBalance?.let { " · ${coins(it / 1e9)} SOL" } ?: "")) { vm.disconnect() }
@@ -148,7 +149,8 @@ fun App(s: UiState, vm: MainViewModel, host: ComponentActivity) {
             s.message?.let { Text(it, color = Warn, modifier = Modifier.padding(top = 8.dp)) }
         }
     }
-    if (s.picked != null && s.ask == null) ModalBottomSheet(onDismissRequest = { vm.pick(null) }, containerColor = Paper) { Worth(s, vm, host) }
+    if (s.splitOpen && s.split != null) ModalBottomSheet(onDismissRequest = { vm.openSplit(false) }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Paper) { SplitSheet(s, vm) }
+    if (s.picked != null && s.ask == null && !s.splitOpen) ModalBottomSheet(onDismissRequest = { vm.pick(null) }, containerColor = Paper) { Worth(s, vm, host) }
     // Opens fully, so the Pay button is never hidden below the screen
     if (s.ask != null) ModalBottomSheet(onDismissRequest = { vm.closeAsk() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Paper) { Confirm(s, vm, host) }
     if (typing) TypeIt(s.home, { typing = false }) { vm.typed(it); typing = false }
@@ -169,6 +171,7 @@ fun App(s: UiState, vm: MainViewModel, host: ComponentActivity) {
 fun Worth(s: UiState, vm: MainViewModel, host: ComponentActivity) {
     val p = s.picked ?: return; val context = LocalContext.current
     var adding by remember { mutableStateOf(false) }; var fixing by remember { mutableStateOf(false) }; var naming by remember { mutableStateOf(false) }; var money by remember { mutableStateOf(false) }
+    var splitting by remember { mutableStateOf(false) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp, 0.dp, 20.dp, 28.dp)) {
         // Confirm what was read: the amount and the money can both be changed before anything is converted or paid.
         if (p.text.isNotEmpty()) Text("The camera read \"${p.text}\"", color = Ink.copy(alpha = .6f), fontSize = 14.sp)
@@ -179,7 +182,11 @@ fun Worth(s: UiState, vm: MainViewModel, host: ComponentActivity) {
         if (p.guessed) Text("No money was printed with this price, so we used ${p.currency.uppercase()}, from your phone's region. Tap ${p.currency.uppercase()} to change it.", color = Warn.copy(red = .75f), fontSize = 14.sp)
         else Text("Tap the amount or the money to correct them.", color = Ink.copy(alpha = .5f), fontSize = 13.sp)
         Spacer(Modifier.height(4.dp)); Text("is worth", color = Ink.copy(alpha = .6f))
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(6.dp))
+        // Spend or hold, over a month: what this price cost in SOL at the start of CoinGecko's 30-day chart against today (CoinGecko's daily SOL price).
+        MonthLine(p.amount, p.currency, s.trend, vm.price("solana", p.currency))
+        Spacer(Modifier.height(4.dp))
+        val moves = s.trend?.takeIf { it.currency == p.currency }?.coins.orEmpty()
         val heldIds = s.held.map { it.id }.toSet()
         val list = s.rates?.coins.orEmpty().filter { it.price[p.currency] != null }.sortedWith(compareBy({ it.id !in heldIds && it.id != "solana" && it.id != "usd-coin" }, { it.id !in heldIds }))
         if (list.isEmpty()) Text("Waiting for prices…", color = Ink)
@@ -195,7 +202,14 @@ fun Worth(s: UiState, vm: MainViewModel, host: ComponentActivity) {
                     // What paying in this coin means: a digital dollar holds its value; a coin that moved a lot today may be worth more or less tomorrow.
                     if (steady) Text("Holds its value: a digital dollar", color = Color(0xFF0F6B3F), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     else if (moved >= 8) Text("Moved ${"%.0f".format(moved)}% today: this amount may be worth more or less tomorrow", color = Color(0xFFB4441C), fontSize = 13.sp)
+                    // A week and a month, from CoinGecko, in the money of the price.
+                    val mv = moves[c.id]
+                    listOfNotNull(mv?.change7d?.let { "7 days ${Trends.pct(it)}" }, mv?.change30d?.let { "30 days ${Trends.pct(it)}" }).takeIf { it.isNotEmpty() }
+                        ?.let { Text(it.joinToString(" · "), color = Ink.copy(alpha = .5f), fontSize = 12.sp) }
+                    // A small coin the wallet holds: how much money its top pool holds, so selling a lot of it is not a surprise.
+                    s.depth[c.id]?.line()?.let { Text(it, color = Ink.copy(alpha = .5f), fontSize = 12.sp) }
                 }
+                moves[c.id]?.let { mv -> Spacer(Modifier.width(8.dp)); Sparkline(mv.spark, if ((mv.spark.lastOrNull() ?: 0.0) >= (mv.spark.firstOrNull() ?: 0.0)) Up else Real) } // CoinGecko draws it in US dollars, so its own ends set the colour
             }
         }
         TextButton(onClick = { adding = true }) { Text("Add a coin", color = Ink) }
@@ -204,7 +218,9 @@ fun Worth(s: UiState, vm: MainViewModel, host: ComponentActivity) {
             Button(onClick = { vm.scanCodes(true); vm.pick(null) }, colors = ButtonDefaults.buttonColors(containerColor = Ink)) { Text("Pay a code", color = Paper) }
             OutlinedButton(onClick = { naming = true }) { Text("Pay a .skr name", color = Ink) }
             OutlinedButton(onClick = { if (s.address == null) vm.connect(host) else vm.showMine(!s.showMine) }) { Text(if (s.showMine) "Hide my code" else "Ask to be paid", color = Ink) }
+            OutlinedButton(onClick = { splitting = true }) { Text("Split the bill", color = Ink) }
         }
+        s.message?.let { Text(it, color = Real, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp)) }
         if (s.showMine && s.address != null) vm.pickedSol()?.let { sol ->
             val link = Pay.link(s.address, sol, "Price Lens: ${money(p.amount, p.currency)}")
             Spacer(Modifier.height(14.dp))
@@ -217,6 +233,7 @@ fun Worth(s: UiState, vm: MainViewModel, host: ComponentActivity) {
     }
     if (adding) AddCoin({ adding = false }) { vm.addCoin(it); adding = false }
     if (naming) NameIt({ naming = false }) { vm.payName(it); naming = false }
+    if (splitting) SplitSetup(s, vm, host) { splitting = false }
     if (fixing) TypeIt(p.currency, { fixing = false }) { vm.fixPicked(amount = it); fixing = false }
     if (money) AlertDialog(onDismissRequest = { money = false }, confirmButton = { TextButton(onClick = { money = false }) { Text("Close") } }, title = { Text("Which money is this price in?") },
         text = { LazyColumn(Modifier.heightIn(max = 420.dp)) { items(s.rates?.fiat ?: listOf("usd")) { c -> Text("${c.uppercase()}  ${runCatching { Currency.getInstance(c.uppercase()).displayName }.getOrDefault("")}", Modifier.fillMaxWidth().clickable { vm.fixPicked(currency = c); money = false }.padding(vertical = 10.dp)) } } })
