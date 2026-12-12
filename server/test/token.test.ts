@@ -49,3 +49,20 @@ test("answers are cached, and CoinGecko being down is a 502 that is not cached",
   assert.equal(memory.has("t:" + fresh), false);
   assert.equal((await call("not-an-address")).status, 400);
 });
+
+test("logo: passes on CoinGecko's picture, refuses another host, a bad id and a missing coin", async () => {
+  const { logo } = await import("../src/api.ts");
+  const mem = new Map<string, string>(), cache = { get: async (k: string) => mem.get(k) ?? null, put: async (k: string, v: string) => { mem.set(k, v); } };
+  const pics: Record<string, string> = { solana: "https://coin-images.coingecko.com/coins/images/4128/large/solana.png?1718769756", evil: "https://example.com/x.png", none: "" };
+  let asked = 0;
+  const get = async (path: string) => { asked++; const id = /ids=([a-z0-9-]+)/.exec(path)![1]; return id in pics ? [{ id, image: pics[id] }] : []; };
+  const load = async (u: string) => new Response("PNG", { headers: { "content-type": u.includes("solana") ? "image/png" : "text/html" } });
+  const ok = await logo(get, cache, "solana", load);
+  assert.equal(ok.status, 200); assert.equal(ok.headers.get("content-type"), "image/png"); assert.equal(await ok.text(), "PNG");
+  assert.match(ok.headers.get("cache-control") ?? "", /max-age=604800/);
+  await logo(get, cache, "solana", load); assert.equal(asked, 1, "the picture's address is kept");
+  assert.equal((await logo(get, cache, "evil", load)).status, 404);
+  assert.equal((await logo(get, cache, "none", load)).status, 404);
+  assert.equal((await logo(get, cache, "unknown-coin", load)).status, 404);
+  assert.equal((await logo(get, cache, "../etc", load)).status, 400);
+});

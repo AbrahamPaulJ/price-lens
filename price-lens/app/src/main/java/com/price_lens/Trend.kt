@@ -55,6 +55,14 @@ object Trends {
         return Triple(t, amount / then, amount / now)
     }
 
+    /** SOL's price at [t] (unix seconds), read off the month's line between the two days around it. Null outside the month. */
+    fun at(month: List<Pair<Long, Double>>, t: Long): Double? {
+        if (month.size < 2 || t < month.first().first || t > month.last().first) return null
+        val i = month.indexOfLast { it.first <= t }.coerceIn(0, month.size - 2)
+        val (t0, p0) = month[i]; val (t1, p1) = month[i + 1]
+        return if (t1 == t0) p1 else p0 + (p1 - p0) * (t - t0).toDouble() / (t1 - t0)
+    }
+
     /** "US$12k", "US$1.7M", "US$850": short, as a line on a phone needs. */
     fun usdShort(x: Double): String = when {
         x >= 1e9 -> "US$%.1fB".format(java.util.Locale.US, x / 1e9).replace(".0B", "B")

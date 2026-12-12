@@ -1,5 +1,5 @@
 // Cloudflare Worker for Price Lens. Caches answers in memory for a minute or so; a cold start just asks CoinGecko again.
-import { api, client } from "./api.ts";
+import { api, client, logo } from "./api.ts";
 import { DEVNET, newReference, page, paidRoute, rpcClient } from "./shop.ts";
 
 type Env = { COINGECKO_API_KEY: string; TAP_SECRET?: string; SOLANA_RPC?: string };
@@ -14,6 +14,7 @@ export default {
     if (url.pathname === "/api/health") return new Response(JSON.stringify({ ok: true, coingecko: !!env.COINGECKO_API_KEY, tap: !!env.TAP_SECRET, network: "devnet" }), { headers: { "content-type": "application/json" } });
     // Corner Cafe on the front page: was its devnet code paid? SOLANA_RPC can point at another devnet RPC service.
     if (url.pathname === "/api/paid") return paidRoute(url, rpcClient(env.SOLANA_RPC || DEVNET), cache);
+    if (url.pathname === "/api/logo") return logo(client(env.COINGECKO_API_KEY), cache, url.searchParams.get("id") ?? "");
     if (url.pathname.startsWith("/api/")) return api(url, client(env.COINGECKO_API_KEY), cache, env.TAP_SECRET);
     // Lets wallets check that the Price Lens app really belongs to this site (the identity the app gives Seeker Connect).
     if (url.pathname === "/.well-known/assetlinks.json") return new Response(JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
@@ -29,6 +30,7 @@ const PRIVACY = `Price Lens privacy
 
 The camera: prices are read on your phone. No picture or text from the camera leaves the phone.
 Prices: the app asks this server for coin prices, and for the coins on screen (including your wallet's) how they moved over 7 and 30 days in your money. The server asks CoinGecko and keeps prices for a minute, moves for ten minutes and SOL's month for fifteen.
+Coin logos: the app asks this server for a coin's logo by the coin's CoinGecko name (for example "solana"); the server fetches the picture from CoinGecko and passes it on. The phone keeps the picture, so it asks once per coin.
 Your wallet: if you connect one, the app sends its public address to this server to list the coins it holds (CoinGecko data), and to the tap to send test SOL. Addresses are kept in memory for at most an hour, to limit the tap. Nothing is stored or sold.
 Payments: your wallet signs them on your phone. The server never sees or holds your keys.
 Pools: the app sends the token addresses of the coins your wallet holds (public coin addresses, not yours) to this server, which asks CoinGecko's onchain data for each coin's market cap and top pool; only small coins get a line. Answers are kept for ten minutes.

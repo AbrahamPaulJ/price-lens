@@ -86,9 +86,15 @@ fun PayScreen(s: UiState, vm: MainViewModel, host: ComponentActivity) {
                     else Check(true, "To $who", if (p == null) "Checking whether a Seeker phone owner holds this address…" else "Not a Seeker phone owner's address (most shops are not)", first, quiet = true); first = false }
                 Small(a.to, modifier = Modifier.padding(start = 30.dp, bottom = 10.dp))
                 if (a.reference.isNotEmpty() || a.memo != null) Check(true, "The shop can find your payment", listOfNotNull(if (a.reference.isNotEmpty()) "Carries the shop's reference" else null, a.memo?.let { "note \"$it\"" }).joinToString(" · "))
+                // Whether the wallet can cover it. SOL only: the phone knows the wallet's SOL, and the wallet itself checks any other coin.
+                if (q != null && q.coin == "SOL" && s.address != null) s.solBalance?.let { have -> val need = q.units + 5_000; val ok = have >= need
+                    Check(ok, if (ok) "Your wallet covers it" else "Not enough SOL in your wallet", "You have ${coins(have / 1e9)} ${if (s.mainnet) "SOL" else "test SOL"}; " + if (ok) "${coins((have - need) / 1e9)} left after this payment and its fee" else "this payment and its fee need ${coins(need / 1e9)}") }
                 Check(true, "Network fee: 0.000005 SOL", if (s.mainnet) "Your wallet may add a little for speed" else "Paid in devnet SOL: play money", quiet = true)
             } }
             s.message?.let { Notice(it, color = if (s.busy) Mint else Real) }
+            // Spend now or wait: what this same payment would have cost in SOL a month ago, on CoinGecko's month of SOL.
+            if (q != null && q.coin == "SOL") SolMonth(s, q.currency, extra = listOfNotNull(s.trend, s.homeTrend).firstOrNull { it.currency == q.currency }
+                ?.let { t -> Trends.month(q.money, t.solMonth, s.price("solana", q.currency)) }?.let { (at, then, now) -> "On ${day(at)} this payment would have cost ${coins(then)} SOL. Today: ${coins(now)} SOL." })
         }
         Column(Modifier.fillMaxWidth().background(Ink).navigationBarsPadding().padding(16.dp, 10.dp, 16.dp, 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Small(if (s.mainnet) "Real money, up to US$${REAL_LIMIT_USD.toInt()} a payment. Your wallet shows this payment and asks you to approve it." else "Devnet: play money, nothing real is spent. Your wallet asks you to approve.",
@@ -106,10 +112,10 @@ fun PayScreen(s: UiState, vm: MainViewModel, host: ComponentActivity) {
 
 /** A payment that went out: a receipt, with the transaction to check on Solscan. */
 @Composable
-fun PaidScreen(d: Done, close: () -> Unit) {
+fun PaidScreen(d: Done, s: UiState, close: () -> Unit) {
     val context = LocalContext.current; val p = d.paid
     BackHandler(onBack = close)
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp, 36.dp, 16.dp, 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 14.dp)) { Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 28.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         val ok = d.secs != null || d.chain == "finalized" || d.chain == "confirmed"; val asking = d.old && d.chain == null
         Box(Modifier.size(84.dp).clip(CircleShape).background(if (ok) Mint else if (asking) Raised else Warn), contentAlignment = Alignment.Center) {
             if (asking) CircularProgressIndicator(Modifier.size(34.dp), color = Dim, strokeWidth = 3.dp) else Ic(if (ok) Icons.Ok else Icons.Warning, Ink, 44.dp)
@@ -135,8 +141,23 @@ fun PaidScreen(d: Done, close: () -> Unit) {
                 Row(Modifier.padding(vertical = 2.dp)) { Small(k, TagDim, Modifier.weight(1f)); Text(v, color = OnTag, fontSize = 12.5.sp, fontWeight = FontWeight.Bold) }
         }
         Spacer(Modifier.height(12.dp))
-        GhostButton("See it on Solscan", Modifier.fillMaxWidth(), Icons.Open) { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(solscan(p.tx, p.net)))) }
-        Spacer(Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GhostButton("See it on Solscan", Modifier.weight(1f), Icons.Open) { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(solscan(p.tx, p.net)))) }
+            GhostButton("Share receipt", Modifier.weight(1f)) {
+                val text = "Paid ${money(p.money, p.currency)} (${d.exact} ${p.coin}${if (p.net == "devnet") ", devnet play money" else ""}) to ${p.label ?: short(p.to)} on ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(p.at * 1000))}. On Solana: ${solscan(p.tx, p.net)}"
+                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Share receipt"))
+            }
+        }
+        // Since you paid: the coin's price then (what you paid, divided by the coins it took) against CoinGecko's price now.
+        val then = if (p.amount > 0) p.money / p.amount else null; val now = s.price(if (p.coin == "SOL") "solana" else Tokens.USDC_ID, p.currency)
+        if (d.old && then != null && then > 0 && now != null) { Spacer(Modifier.height(12.dp)); Panel {
+            Row(verticalAlignment = Alignment.CenterVertically) { Label("Since you paid", modifier = Modifier.weight(1f)); if (p.coin == "SOL") Change((now / then - 1) * 100) }
+            Bold("${p.coin} was ${rate(then, p.currency)} then and is ${rate(now, p.currency)} now", modifier = Modifier.padding(top = 6.dp), maxLines = 3)
+            Small(if (p.coin != "SOL") "USDC is a digital dollar: it holds its value, so this payment costs the same today."
+                else "The same ${money(p.money, p.currency)} would take ${coins(p.money / now)} SOL today." + (if (p.net == "mainnet") " The ${coins(p.amount)} SOL you paid is worth ${money(p.amount * now, p.currency)} now." else "") + " CoinGecko's price.", modifier = Modifier.padding(top = 2.dp))
+        } }
+        if (p.coin == "SOL") { Spacer(Modifier.height(12.dp)); SolMonth(s, p.currency, listOf(p.at), "this payment") }
+    }
         MainButton("Done", onClick = close)
     }
 }

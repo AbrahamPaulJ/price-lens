@@ -169,7 +169,7 @@ fun Chip(text: String, modifier: Modifier = Modifier, bg: Color = CardBg, fg: Co
 /** The main button: full width, mint (red for real money). */
 @Composable
 fun MainButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, bg: Color = Mint, fg: Color = Ink, onClick: () -> Unit) =
-    Row(modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(16.dp)).background(bg).alpha(if (enabled) 1f else .45f)
+    Row(modifier.fillMaxWidth().height(54.dp).alpha(if (enabled) 1f else .35f).clip(RoundedCornerShape(16.dp)).background(bg)
         .clickable(enabled = enabled, role = Role.Button, onClick = onClick), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) { Ic(icon, fg, 21.dp); Spacer(Modifier.width(10.dp)) }
         Text(text, color = fg, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -186,10 +186,24 @@ fun GhostButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? 
 
 /** The square holder of a row's icon or coin letters. */
 @Composable
-fun Mark(text: String? = null, icon: ImageVector? = null, color: Color = Mint, bg: Color = Raised) =
-    Box(Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(bg), contentAlignment = Alignment.Center) {
+fun Mark(text: String? = null, icon: ImageVector? = null, color: Color = Mint, bg: Color = Raised, size: Dp = 38.dp) =
+    Box(Modifier.size(size).clip(RoundedCornerShape(11.dp)).background(bg), contentAlignment = Alignment.Center) {
         if (icon != null) Ic(icon, color, 18.dp) else Text((text ?: "").take(4), color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
+
+/** A coin's logo from CoinGecko, once the phone has it; null until then, and for a coin that has none. */
+@Composable
+fun rememberLogo(id: String): androidx.compose.ui.graphics.ImageBitmap? {
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    return androidx.compose.runtime.produceState(Logos.cached(id), id) { if (value == null) value = Logos.load(context, id) }.value
+}
+
+/** A coin's mark: its CoinGecko logo, or its letters while there is none. */
+@Composable
+fun CoinMark(id: String, symbol: String, size: Dp = 38.dp) {
+    val logo = rememberLogo(id)
+    if (logo != null) androidx.compose.foundation.Image(logo, symbol, Modifier.size(size).clip(CircleShape).background(Raised)) else Mark(symbol.uppercase().take(4), size = size)
+}
 
 /** One row of a list inside a [Panel]: mark, two lines, something on the right. */
 @Composable
@@ -239,6 +253,26 @@ fun Sparkline(points: List<Double>, color: Color, width: Dp = 64.dp, height: Dp 
             if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
         }
         drawPath(path, color, style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/** SOL's price over a month, oldest on the left, with a ringed dot on each moment in [dots] (unix seconds) that falls inside it
+ *  and a plain dot on the last price. Nothing is drawn for fewer than two points. */
+@Composable
+fun MonthChart(month: List<Pair<Long, Double>>, dots: List<Long> = emptyList(), line: Color = Mint, height: Dp = 76.dp) {
+    if (month.size < 2) return
+    Canvas(Modifier.fillMaxWidth().height(height)) {
+        val lo = month.minOf { it.second }; val hi = month.maxOf { it.second }; val span = (hi - lo).takeIf { it > 0 } ?: 1.0
+        val t0 = month.first().first; val t1 = month.last().first; val pad = 7.dp.toPx()
+        fun x(t: Long) = pad + (size.width - 2 * pad) * ((t - t0).toFloat() / (t1 - t0).coerceAtLeast(1))
+        fun y(v: Double) = pad + ((size.height - 2 * pad) * (1 - (v - lo) / span)).toFloat()
+        val path = Path(); val under = Path()
+        month.forEachIndexed { i, p -> val o = Offset(x(p.first), y(p.second)); if (i == 0) { path.moveTo(o.x, o.y); under.moveTo(o.x, size.height); under.lineTo(o.x, o.y) } else { path.lineTo(o.x, o.y); under.lineTo(o.x, o.y) } }
+        under.lineTo(x(t1), size.height); under.close()
+        drawPath(under, line.copy(alpha = .08f))
+        drawPath(path, line, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawCircle(line, 3.5.dp.toPx(), Offset(x(t1), y(month.last().second)))
+        for (d in dots) Trends.at(month, d)?.let { v -> val o = Offset(x(d), y(v)); drawCircle(Ink, 6.5.dp.toPx(), o); drawCircle(Paper, 4.5.dp.toPx(), o); drawCircle(Ink, 2.dp.toPx(), o) }
     }
 }
 

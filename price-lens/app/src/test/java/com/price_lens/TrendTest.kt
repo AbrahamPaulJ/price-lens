@@ -47,6 +47,18 @@ class TrendTest {
         assertTrue(t.solMonth.isEmpty()); assertNull(Trends.month(10.0, t.solMonth, 57.0))
     }
 
+    @Test fun solsPriceAtAMomentIsReadOffTheMonth() {
+        val month = listOf(1000L to 100.0, 2000L to 120.0, 3000L to 90.0)
+        assertEquals(100.0, Trends.at(month, 1000)!!, 1e-9); assertEquals(110.0, Trends.at(month, 1500)!!, 1e-9)
+        assertEquals(120.0, Trends.at(month, 2000)!!, 1e-9); assertEquals(97.5, Trends.at(month, 2750)!!, 1e-9); assertEquals(90.0, Trends.at(month, 3000)!!, 1e-9)
+        assertNull(Trends.at(month, 999)); assertNull(Trends.at(month, 3001)); assertNull(Trends.at(listOf(1000L to 100.0), 1000)); assertNull(Trends.at(emptyList(), 5))
+    }
+
+    @Test fun aLogoIsHalvedOnlyWhileItStaysBigEnough() {
+        assertEquals(1, Logos.sample(128, 128)); assertEquals(1, Logos.sample(250, 250)); assertEquals(2, Logos.sample(256, 256))
+        assertEquals(4, Logos.sample(600, 512)); assertEquals(1, Logos.sample(64, 64)); assertEquals(1, Logos.sample(0, 0))
+    }
+
     @Test fun theMonthLineComparesThenWithNow() {
         val month = listOf(1794528000L to 119.935, 1797040270L to 88.2689)
         // A$6.50: 0.0542 SOL on 13 Nov at A$119.935, 0.0737 SOL now at A$88.24 (the list's price).

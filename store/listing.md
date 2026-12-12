@@ -29,7 +29,7 @@ shows it in SOL, USDC, SKR or any coin in your wallet, at CoinGecko's live price
 - Pay a shop's Solana Pay code in SOL or USDC. USDC is paid only when CoinGecko confirms it is the real USD Coin; look-alikes are refused.
 - Split a bill: one pay code per person, ticked off as each share arrives.
 - Watch a price: see whether it got cheaper or dearer for someone holding SOL, with optional alerts when it moves 5%.
-- Receipts: open any earlier payment and the app asks Solana where it stands.
+- Receipts: open any earlier payment and the app asks Solana where it stands, and shows what the coin was worth then and now.
 - Starts on devnet (play money). Real SOL is opt-in, up to US$50 a payment, with the price held for one minute and your wallet asking you to approve each payment.
 
 Prices: Powered by Coingecko API. Not financial advice.

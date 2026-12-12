@@ -78,7 +78,7 @@ fun PriceScreen(s: UiState, vm: MainViewModel, host: ComponentActivity, onSplit:
                     val steady = c.id == Tokens.USDC_ID; val moved = ch?.let { abs(it) } ?: 0.0
                     val usdLine = p.currency.equals("usd", ignoreCase = true)
                     Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Mark(c.symbol.uppercase().take(4)); Spacer(Modifier.width(12.dp))
+                        CoinMark(c.id, c.symbol); Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Num("${coins(n)} ${c.symbol.uppercase()}", 19.sp)
                             Small(listOfNotNull(c.name.takeIf { !it.equals(c.symbol, true) }, if (c.id in heldIds) "in your wallet" else null, ch?.takeIf { !steady }?.let { "${Trends.pct(it)} today" }).joinToString(" · "))

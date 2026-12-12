@@ -124,7 +124,7 @@ fun Home(s: UiState, vm: MainViewModel, host: ComponentActivity, onScan: () -> U
                     val show = (listOfNotNull(r.coins.firstOrNull { it.id == "solana" }, r.coins.firstOrNull { it.id == Tokens.USDC_ID }, r.coins.firstOrNull { it.symbol.equals("SKR", true) }) + r.coins).distinctBy { it.id }.filter { it.price[s.home] != null }.take(3)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         show.forEach { c -> Panel(Modifier.weight(1f), pad = 12.dp) {
-                            Small(c.symbol.uppercase()); Num(rate(c.price[s.home]!!, s.home), 16.sp)
+                            Row(verticalAlignment = Alignment.CenterVertically) { rememberLogo(c.id)?.let { androidx.compose.foundation.Image(it, null, Modifier.size(16.dp).clip(CircleShape)); Spacer(Modifier.width(6.dp)) }; Small(c.symbol.uppercase()) }; Num(rate(c.price[s.home]!!, s.home), 16.sp)
                             if (c.id == Tokens.USDC_ID) Small("steady") else c.change[s.home]?.let { Change(it) } ?: Small(" ")
                         } }
                     }
@@ -137,6 +137,24 @@ fun Home(s: UiState, vm: MainViewModel, host: ComponentActivity, onScan: () -> U
             } } } }
             Small("Prices: Powered by CoinGecko API", modifier = Modifier.fillMaxWidth().clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.coingecko.com/en/api"))) }.padding(vertical = 6.dp), align = TextAlign.Center)
         }
+    }
+}
+
+/** SOL's last 30 days in [currency], from CoinGecko's daily prices, with a dot on each of the user's own moments ([dots], unix
+ *  seconds; [dotIs] and [dotsAre] say what one or several of them are). [extra]: one line above the chart. Nothing is shown
+ *  until CoinGecko's month for that currency is on the phone. */
+@Composable
+fun SolMonth(s: UiState, currency: String, dots: List<Long> = emptyList(), dotIs: String? = null, dotsAre: String? = null, extra: String? = null) {
+    val m = listOfNotNull(s.trend, s.homeTrend).firstOrNull { it.currency == currency && it.solMonth.size >= 2 }?.solMonth ?: return
+    val first = m.first(); val last = m.last(); val inside = dots.count { it in first.first..last.first }
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) { Label("SOL, last 30 days", modifier = Modifier.weight(1f)); Change((last.second / first.second - 1) * 100) }
+        if (extra != null) Bold(extra, modifier = Modifier.padding(top = 6.dp), maxLines = 4)
+        Spacer(Modifier.height(8.dp))
+        MonthChart(m, dots)
+        Row(Modifier.padding(top = 2.dp)) { Small(day(first.first), modifier = Modifier.weight(1f)); Small("now") }
+        Small("Low ${rate(m.minOf { it.second }, currency)} · high ${rate(m.maxOf { it.second }, currency)} · now ${rate(last.second, currency)}." +
+            (if (inside == 1 && dotIs != null) " The ringed dot is $dotIs." else if (inside > 1 && dotsAre != null) " The ringed dots are $dotsAre." else "") + " CoinGecko's daily price.", modifier = Modifier.padding(top = 6.dp))
     }
 }
 
@@ -236,12 +254,17 @@ fun ActivityScreen(s: UiState, vm: MainViewModel) {
                     }
                     Panel(pad = 0.dp) { Column(Modifier.padding(horizontal = 14.dp)) { s.history.take(40).forEachIndexed { i, p -> PaidRow(p, s, i == 0) { vm.receipt(p) } } } }
                     Small("In your currency, at the price when you paid. Tap a payment for its receipt, checked on Solana.")
+                    // Where SOL stood when each payment went out: the month, with the payments on it.
+                    SolMonth(s, s.home, s.history.filter { it.coin == "SOL" }.map { it.at }, "your payment", "your payments")
                 }
                 1 -> if (s.looked.isEmpty()) Empty(Icons.Scan, "Nothing looked at yet", "Every price you scan, type or pick from a photo is kept here, with what it cost in SOL then and now.")
-                    else Panel(pad = 0.dp) { Column(Modifier.padding(horizontal = 14.dp)) { s.looked.forEachIndexed { i, x -> LookedRow(x, s, i == 0) { vm.open(x.amount, x.currency) } } } }
+                    else { Panel(pad = 0.dp) { Column(Modifier.padding(horizontal = 14.dp)) { s.looked.forEachIndexed { i, x -> LookedRow(x, s, i == 0) { vm.open(x.amount, x.currency) } } } }
+                        Small("What each price cost in SOL when you looked, and what it costs now. Tap one to open it again.")
+                        SolMonth(s, s.home, s.looked.map { it.at }, "when you looked at a price", "when you looked at prices") }
                 else -> if (s.watches.isEmpty()) Empty(Icons.Bell, "Nothing watched yet", "Open any price and tap Watch. Price Lens keeps what it cost in SOL that day and shows whether it got cheaper for you.")
                     else { Panel(pad = 0.dp) { Column(Modifier.padding(horizontal = 14.dp)) { s.watches.forEachIndexed { i, w -> WatchRow(w, s, i == 0) { vm.open(w.amount, w.currency) } } } }
-                        Small(if (s.alerts) "Alerts are on: checked about every 15 minutes, told once per 5% move." else "Alerts are off. Turn them on in Settings to hear when a watched price moves 5%.") }
+                        Small(if (s.alerts) "Alerts are on: checked about every 15 minutes, told once per 5% move." else "Alerts are off. Turn them on in Settings to hear when a watched price moves 5%.")
+                        SolMonth(s, s.home, s.watches.map { it.at }, "when you started watching", "when you started watching each price") }
             }
         }
     }

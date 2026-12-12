@@ -1,4 +1,4 @@
-# Filming run sheet for Price Lens 2.0.0 (planned for Dec 15)
+# Filming run sheet for Price Lens 2.0.0 (Dec 14, when Abraham is up)
 
 Goal: a new demo video of the 2.0 app that needs as little of Abraham as possible, with **no new real payment**
 (his call, Dec 13). The one real payment in the video is the Dec 12 one (0.0035 SOL to Corner Cafe, tx `5aJLarA8…r4b9ntk`,

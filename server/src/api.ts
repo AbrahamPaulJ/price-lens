@@ -42,6 +42,21 @@ export async function token(get: Get, address: string) {
   };
 }
 
+/** A coin's logo, as CoinGecko has it: the picture itself, passed through, so the phone asks only this server. The address of
+ *  the picture is kept for a day; the phone keeps the picture. Only pictures on CoinGecko's own hosts are passed on. */
+export async function logo(get: Get, cache: Cache, id: string, load: (u: string) => Promise<Response> = (u) => fetch(u)): Promise<Response> {
+  const none = (status: number) => new Response(null, { status });
+  if (!ID.test(id)) return none(400);
+  try {
+    const at = await kept(cache, "lg:" + id, 86400, async () => String(((await get(`/coins/markets?vs_currency=usd&ids=${id}&per_page=1`)) as any[])[0]?.image ?? ""));
+    let u: URL; try { u = new URL(at); } catch { return none(404); }
+    if (u.protocol !== "https:" || !/(^|\.)coingecko\.com$/.test(u.hostname)) return none(404);
+    const r = await load(u.toString()), type = r.headers.get("content-type") ?? "";
+    if (!r.ok || !type.startsWith("image/")) return none(404);
+    return new Response(r.body, { headers: { "content-type": type, "cache-control": "public, max-age=604800" } });
+  } catch (e) { console.error(String(e)); return none(502); }
+}
+
 export async function api(url: URL, get: Get, cache: Cache, tap?: string): Promise<Response> {
   const q = url.searchParams, send = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json; charset=utf-8" } });
   try {

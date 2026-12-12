@@ -94,7 +94,7 @@ fun App(s: UiState, vm: MainViewModel, host: ComponentActivity) {
 
     when {
         !s.welcomed -> Welcome(s, { choosing = true }) { vm.welcomed() }
-        s.done != null -> PaidScreen(s.done) { if (!s.done.old) { closeScan(); tab = Tab.Home }; vm.closeDone() }
+        s.done != null -> PaidScreen(s.done, s) { if (!s.done.old) { closeScan(); tab = Tab.Home }; vm.closeDone() }
         s.ask != null -> PayScreen(s, vm, host)
         s.splitOpen && s.split != null -> SplitScreen(s, vm)
         s.picked != null && s.showMine -> GetPaidScreen(s, vm)

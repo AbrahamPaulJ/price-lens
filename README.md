@@ -22,6 +22,7 @@ It only makes sense on a phone: the camera reads the price, the wallet signs on 
 - **Camera frames never do:** prices and QR codes are read on the phone by bundled models (`Lens.kt`), offline.
 - **The server sees** which coins and currency to price, token addresses to check (a code's coin, your wallet's coins for pool data), and your public wallet address for balances (cached for two minutes). Your SOL balance, payments and split checks go straight to Solana's public servers. **Get test SOL** sends your address to the server's devnet tap (kept up to an hour). It holds the CoinGecko key; the APK has none.
 - **Kept on the phone only:** your payments, the prices you looked at and the prices you watch.
+- Coin logos are CoinGecko's, fetched once per coin through the Price Lens server and kept on the phone; a coin without one shows its letters.
 - No account and no analytics of our own. It asks for the camera when you first scan, and for notifications only if you turn alerts on. Google's ML Kit, which reads the camera on the phone, may send Google usage statistics (never images). [Privacy](https://price-lens.longtail-apps.workers.dev/privacy).
 
 ## What CoinGecko decides
@@ -67,7 +68,7 @@ Only the real USDC: on the main network the CoinGecko check above; on devnet Cir
 - Reads $6.50, A$ 5.20, €12,90, ¥1,200 and Rs 60 off the test card, only once three frames agree inside the aiming box.
 - With real SOL on, refuses too little SOL and a payment over US$50 before the wallet is asked.
 - **2.0.0 (Dec 13 2026)** changed every screen. Its screens were walked on an Android emulator: first launch, Home, the camera, a typed price, watching a price, a photo of the test card (the pay code and all five prices were read), the pay screen from a `solana:` link, a split's codes, Get paid, Activity and Settings. The receipt screen was opened on the real Dec 12 payment and showed Solana's own answer: finalized, fee 0.000047 SOL. The payments above were made with versions 1.3 and 1.4; the code that builds, signs and confirms a payment is unchanged since.
-- **73 unit tests pass** (55 app, 18 server; Dec 13 2026): reading one camera frame for prices and codes, where an outline lands on the screen, the watch list's sums and when an alert is due, price reading in nine formats, Solana Pay codes, the split's exact shares and its payment check (against the two real payments above), the SOL and USDC transfers byte for byte against @solana/web3.js and @solana/spl-token, and the coin check against a stand-in server (real USD Coin, look-alike, unknown coin, CoinGecko down).
+- **76 unit tests pass** (57 app, 19 server; Dec 13 2026): reading one camera frame for prices and codes, where an outline lands on the screen, the watch list's sums and when an alert is due, price reading in nine formats, Solana Pay codes, the split's exact shares and its payment check (against the two real payments above), the SOL and USDC transfers byte for byte against @solana/web3.js and @solana/spl-token, and the coin check against a stand-in server (real USD Coin, look-alike, unknown coin, CoinGecko down).
 
 ## How CoinGecko API is used
 
