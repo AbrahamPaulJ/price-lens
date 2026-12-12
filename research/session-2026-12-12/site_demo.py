@@ -5,7 +5,7 @@ import pathlib, time
 from playwright.sync_api import sync_playwright
 
 HERE = pathlib.Path(__file__).resolve().parent
-OUT = HERE / "clips" / "site"; OUT.mkdir(parents=True, exist_ok=True)
+OUT = HERE / "clips" / "site2"; OUT.mkdir(parents=True, exist_ok=True)
 for f in OUT.glob("*.png"): f.unlink()
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -14,13 +14,15 @@ with sync_playwright() as p:
         pg.goto("https://price-lens.longtail-apps.workers.dev/", wait_until="networkidle")
         link = pg.locator("text=solana:").first.inner_text().strip()
         (HERE / "site-link.txt").write_text(link, encoding="utf-8"); print("link", link, flush=True)
-        pg.locator("text=Corner Cafe, a test shop").scroll_into_view_if_needed()
+        # The whole test-shop card, QR to status line, so "Waiting" and then "Paid" are in every frame.
+        card = pg.locator("text=Corner Cafe, a test shop").locator("xpath=ancestor::*[.//*[contains(text(),'solana:')]][1]")
+        card.scroll_into_view_if_needed()
         t0 = time.time(); n = 0
         while time.time() - t0 < 150:
-            pg.screenshot(path=str(OUT / f"{n:03d}.png")); n += 1
+            card.screenshot(path=str(OUT / f"{n:03d}.png")); n += 1
             if "Paid." in pg.inner_text("body"): print("paid after", round(time.time() - t0), "s", flush=True); break
             time.sleep(2)
-        for _ in range(3): time.sleep(1); pg.screenshot(path=str(OUT / f"{n:03d}.png")); n += 1
+        for _ in range(3): time.sleep(1); card.screenshot(path=str(OUT / f"{n:03d}.png")); n += 1
         print(pg.inner_text("body")[-400:])
     finally:
         b.close()

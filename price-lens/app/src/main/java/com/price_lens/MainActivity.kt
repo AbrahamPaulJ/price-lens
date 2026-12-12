@@ -121,14 +121,13 @@ fun App(s: UiState, vm: MainViewModel, host: ComponentActivity) {
             TextButton(onClick = { typing = true }) { Text("Or type a price", color = Mint) }
         }
         // Top: your money, your wallet.
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        // The pills wrap onto a second row when they don't fit (a split, history and a long wallet name), never squeezing one.
+        FlowRow(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Pill(s.home.uppercase()) { choosing = true }
-            Spacer(Modifier.width(8.dp))
             // Which money payments use: devnet (play money, the default) or real SOL.
             if (s.mainnet) Pill("Real SOL", Real, Paper) { network = true } else Pill("Devnet") { network = true }
-            Spacer(Modifier.weight(1f))
-            s.split?.let { sp -> Pill("Split ${sp.paidCount}/${sp.shares.size}", if (sp.done) Up else Ink.copy(alpha = .75f)) { vm.openSplit(true) }; Spacer(Modifier.width(8.dp)) }
-            if (s.history.isNotEmpty()) { Pill("Paid ${s.history.size}") { history = true }; Spacer(Modifier.width(8.dp)) }
+            s.split?.let { sp -> Pill("Split ${sp.paidCount}/${sp.shares.size}", if (sp.done) Up else Ink.copy(alpha = .75f)) { vm.openSplit(true) } }
+            if (s.history.isNotEmpty()) Pill("Paid ${s.history.size}") { history = true }
             if (s.address == null) Pill("Connect wallet", Mint, Ink) { vm.connect(host) }
             else Pill((s.me?.name ?: "${s.address.take(4)}…${s.address.takeLast(4)}") + (s.me?.genesis?.let { " · Seeker #$it" } ?: "") + (s.solBalance?.let { " · ${coins(it / 1e9)} SOL" } ?: "")) { vm.disconnect() }
         }
@@ -335,8 +334,10 @@ fun AddCoin(close: () -> Unit, done: (String) -> Unit) {
 }
 
 @Composable
+// Non-breaking spaces: a row that wraps (FlowRow) measures a pill by its longest word, so "FfHN…rsHW · 0.5 SOL" would stay on a
+// full row and be cut off; as one unbreakable piece it moves to the next row whole.
 fun Pill(text: String, bg: Color = Ink.copy(alpha = .75f), fg: Color = Paper, big: Boolean = false, onClick: () -> Unit) =
-    Text(text, color = fg, fontSize = if (big) 22.sp else 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(50)).background(bg).clickable(onClick = onClick).padding(horizontal = if (big) 18.dp else 14.dp, vertical = if (big) 10.dp else 8.dp))
+    Text(text.replace(' ', '\u00A0'), color = fg, fontSize = if (big) 22.sp else 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.clip(RoundedCornerShape(50)).background(bg).clickable(onClick = onClick).padding(horizontal = if (big) 18.dp else 14.dp, vertical = if (big) 10.dp else 8.dp))
 
 fun qr(text: String, size: Int = 600): Bitmap {
     val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size)
