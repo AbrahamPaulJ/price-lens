@@ -17,13 +17,16 @@ android {
         applicationId = "com.price_lens"
         minSdk = 26
         targetSdk = 37
-        versionCode = 8
-        versionName = "1.4.1"
+        versionCode = 9
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SERVER", "\"https://price-lens.longtail-apps.workers.dev\"")
+        // The public site (test shop, privacy page): always the live one, also in debug builds.
+        buildConfigField("String", "SITE", "\"https://price-lens.longtail-apps.workers.dev\"")
         // Seeker and other recent Android phones are arm64. This keeps the APK small.
-        ndk { abiFilters += listOf("arm64-v8a") }
+        // An emulator on a PC needs x86_64: `-Pabis=arm64-v8a,x86_64` (debug builds only; releases stay arm64).
+        ndk { abiFilters += ((project.findProperty("abis") as String?) ?: "arm64-v8a").split(",") }
     }
 
     signingConfigs {
@@ -35,7 +38,8 @@ android {
     buildTypes {
         debug {
             // The server on the PC, reached through `adb reverse tcp:8793 tcp:8793` while testing.
-            buildConfigField("String", "SERVER", "\"http://127.0.0.1:8793\"")
+            // `-Pserver=https://...` points a debug build at another server (the live one, for emulator screenshots).
+            buildConfigField("String", "SERVER", "\"${(project.findProperty("server") as String?) ?: "http://127.0.0.1:8793"}\"")
         }
         release {
             if (signing != null) signingConfig = signingConfigs.getByName("release")
@@ -78,6 +82,8 @@ dependencies {
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
     implementation("com.google.zxing:core:3.5.3")
+    // Background checks of watched prices (about every 15 minutes, Android's shortest).
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
     testImplementation(libs.junit)
     // The real org.json for unit tests (Android's own copy is only a stub off the phone): the coin check reads our server's JSON.
     testImplementation("org.json:json:20250517")

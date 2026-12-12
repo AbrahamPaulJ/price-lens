@@ -84,8 +84,8 @@ object Net {
         rpc("getAccountInfo", """["$address",{"encoding":"base64","commitment":"confirmed"}]""").getJSONObject("result").optJSONObject("value")
             ?.let { it.getString("owner") to java.util.Base64.getDecoder().decode(it.getJSONArray("data").getString(0)) }
     /** Where a payment stands on Solana: "processed", "confirmed" or "finalized"; "failed" if Solana refused it; null if not seen yet. */
-    suspend fun status(signature: String): String? {
-        val v = rpc("getSignatureStatuses", """[["$signature"],{"searchTransactionHistory":true}]""").getJSONObject("result").getJSONArray("value")
+    suspend fun status(signature: String, real: Boolean = mainnet): String? {
+        val v = rpc("getSignatureStatuses", """[["$signature"],{"searchTransactionHistory":true}]""", rpcUrl(real)).getJSONObject("result").getJSONArray("value")
         val s = v.optJSONObject(0) ?: return null
         return if (!s.isNull("err")) "failed" else s.optString("confirmationStatus").ifEmpty { null }
     }
