@@ -2,5 +2,11 @@
   "name": "price-lens-server",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "node --experimental-strip-types --no-warnings dev.ts", "test": "node --experimental-strip-types --no-warnings --test test/*.test.ts" }
+  "scripts": {
+    "dev": "node --experimental-strip-types --no-warnings dev.ts",
+    "test": "node --experimental-strip-types --no-warnings --test test/*.test.ts"
+  },
+  "dependencies": {
+    "qrcode-generator": "2.0.4"
+  }
 }
