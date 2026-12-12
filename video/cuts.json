@@ -1,5 +1,5 @@
 {
-  "note": "Scenes cut from the Dec 12 2026 filming (research/session-2026-12-12/clips, git-ignored). Each scene joins parts of its takes in order; only waiting is cut (the session's own tool delays, Solflare's backup reminder and rating popup, a notification shade and a volume panel the phone showed, the Android 'Open with' wallet chooser, and the black camera box while a sheet was half up). Nothing inside a part is changed. Times in seconds of the raw take. split-paid's second part is the split-done take: the same split after share 3 was paid. stills: a still image shown as a scene (slow zoom only): site-page is the website screenshot whose code site-pay pays (reference 8mktFj...).",
+  "note": "Scenes cut from the Dec 12 2026 filming (research/session-2026-12-12/clips, git-ignored). Each scene joins parts of its takes in order; only waiting is cut (the session's own tool delays, Solflare's backup reminder and rating popup, a notification shade and a volume panel the phone showed, the Android 'Open with' wallet chooser, and the black camera box while a sheet was half up). Nothing inside a part is changed. Times in seconds of the raw take. split-paid's second part is the split-done take: the same split after share 3 was paid. stills: a still image shown as a scene (slow zoom only). site-page (site3/000, waiting) and site-paid (site3/020, the first frame that says Paid) are headless Chrome shots of the live site's Corner Cafe card, every 2 s, for the one payment site-pay films (Price Lens 1.4.1, reference ELZ19ebx...frvxRE).",
   "source": "../research/session-2026-12-12/clips",
   "scenes": {
     "real-pay": [
@@ -131,39 +131,39 @@
     ],
     "site-pay": [
       [
-        "site",
-        7.6,
-        10.0
+        "site3",
+        9.6,
+        12.0
       ],
       [
-        "site",
-        23.8,
-        25.6
+        "site3",
+        18.6,
+        20.2
       ],
       [
-        "site",
-        31.0,
-        32.8
+        "site3",
+        27.0,
+        28.6
       ],
       [
-        "site",
-        43.3,
-        45.3
+        "site3",
+        36.0,
+        38.4
       ],
       [
-        "site",
-        48.8,
-        49.9
+        "site3",
+        44.6,
+        46.4
       ],
       [
-        "site",
-        51.0,
-        52.4
+        "site3",
+        46.6,
+        48.1
       ],
       [
-        "site",
-        52.9,
-        53.9
+        "site3",
+        48.2,
+        49.2
       ]
     ]
   },
@@ -182,8 +182,12 @@
   ],
   "stills": {
     "site-page": {
-      "image": "site/000.png",
+      "image": "site3/000.png",
       "seconds": 6
+    },
+    "site-paid": {
+      "image": "site3/020.png",
+      "seconds": 2.6
     }
   }
 }

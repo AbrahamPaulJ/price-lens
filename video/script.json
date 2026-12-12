@@ -1,7 +1,7 @@
 {
   "voice": "af_heart",
   "speed": 1.12,
-  "note": "One scene per beat. kind: card (a full-frame title, drawn by cards.py) or phone (a clip in work/clips/<id>.mp4: read and worth filmed Dec 5 by record.py; the real-*, usdc-* and refuse-* scenes cut from the Dec 12 2026 morning filming, and trend, split-*, site-pay from the Dec 12 afternoon takes (Price Lens 1.4.0), by make_clips.py, see cuts.json; site-page is a still of the website from that session). text is the caption, say what the voice is given where it needs help. captions: false where the card already shows the words. Figures must match the screen, the README and the chain. 'dropped' keeps beats cut for length (v4, Dec 12).",
+  "note": "One scene per beat. kind: card (a full-frame title, drawn by cards.py) or phone (a clip in work/clips/<id>.mp4: read and worth filmed Dec 5 by record.py; the real-*, usdc-* and refuse-* scenes cut from the Dec 12 2026 morning filming, and trend, split-*, site-pay from the Dec 12 afternoon takes (Price Lens 1.4.0; site-pay on 1.4.1), by make_clips.py, see cuts.json; site-page and site-paid are stills of the website for that same payment). text is the caption, say what the voice is given where it needs help. captions: false where the card already shows the words. Figures must match the screen, the README and the chain. 'dropped' keeps beats cut for length (v4, Dec 12).",
   "beats": [
     {
       "id": "hook",
@@ -97,9 +97,16 @@
     {
       "id": "site-pay",
       "kind": "phone",
-      "seconds": 11.5,
+      "seconds": 12.3,
       "text": "The phone opens that code as a link: 0.001 SOL on devnet. Pay, approve in the test wallet, send. Solana confirmed it.",
       "say": "The phone opens that code as a link: zero point zero zero one sol, on dev-net. Pay, approve in the test wallet, send. Solana confirmed it."
+    },
+    {
+      "id": "site-paid",
+      "kind": "phone",
+      "seconds": 2.6,
+      "text": "The page checks Solana too, and turns to Paid.",
+      "say": "The page checks Solana too, and turns to Paid."
     },
     {
       "id": "refuse-copy",

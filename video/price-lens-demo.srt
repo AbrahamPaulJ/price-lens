@@ -199,17 +199,21 @@ Pay, approve in the test wallet, send.
 Solana confirmed it.
 
 51
-00:02:27,575 --> 00:02:30,457
-Price Lens won't pay what it can't check.
+00:02:28,375 --> 00:02:31,020
+The page checks Solana too, and turns to Paid.
 
 52
-00:02:30,457 --> 00:02:32,495
-This coin is called USDC-SOL,
+00:02:31,820 --> 00:02:34,702
+Price Lens won't pay what it can't check.
 
 53
-00:02:32,495 --> 00:02:35,517
-but it is not the USD Coin CoinGecko lists.
+00:02:34,702 --> 00:02:36,740
+This coin is called USDC-SOL,
 
 54
-00:02:35,517 --> 00:02:36,642
+00:02:36,740 --> 00:02:39,762
+but it is not the USD Coin CoinGecko lists.
+
+55
+00:02:39,762 --> 00:02:40,887
 Nothing is sent.

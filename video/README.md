@@ -27,15 +27,17 @@ from sine waves by `music.py` (no licence of its own), and the font is Geist (SI
 ## The Dec 12 2026 cut, v4
 
 Order: hook, title, read prices, the worth screen's month and week lines (`trend`), split the bill (`split-make`, `split-paid`),
-the real SOL payment in Solflare, devnet USDC, the website's test shop (`site-page`, `site-pay`), one refusal, proof, outro.
+the real SOL payment in Solflare, devnet USDC, the website's test shop (`site-page`, `site-pay`, `site-paid`), one refusal, proof, outro.
 The morning takes (real SOL in Solflare on mainnet, devnet USDC and the refusals in Fake Wallet) were filmed on Price Lens 1.3.0 with
 `research/session-2026-12-12/rec.py`, the codes opened as Solana Pay links (`send.py`), not scanned. The afternoon takes are Price Lens
 1.4.0: `split.mp4` (A$45 typed, the new worth lines, a 3-way split; share 2 paid by a devnet test wallet on our PC, `friend.mjs`),
 `split-done.mp4` (the same split after share 3 was paid; the take that paid share 3 hit the wrong spot, so it is a separate clip, and the
-voice says "paid later"), and `site.mp4` (the website's test code opened on the phone as a link and paid with Fake Wallet).
-`site-page` is a headless Chrome screenshot of the live site taken while that code waited (`site_demo.py`); its QR decodes to the very
-link the phone paid (`site-link.txt`). The screenshots only covered the top of the page, so the page's own "Paid." line is not in the
-video; the voice says only what the phone shows. `cuts.json` keeps only the steps: it drops waiting (the session's own tool delays,
+voice says "paid later"). The website scene is ONE payment, reference ELZ19ebx...frvxRE: `site3.mp4` (Price Lens 1.4.1, the code opened
+on the phone as a link and paid with Fake Wallet) and `site3/*.png`, headless Chrome shots of the live site's Corner Cafe card every 2 s
+while it waited: `site-page` is frame 000 ("Waiting for payment"), `site-paid` is frame 020, the first that says "Paid. 0.001 SOL from
+FfHN...rsHW". (The first site takes, `site.mp4` and `site2.*`, are not used: one never captured the page's status line, and both were
+filmed on 1.4.0, whose top bar squeezed the wallet pill once the Split pill appeared.) The split takes were filmed on 1.4.0 too, but no
+part used shows that bug: the Split pill only appears after the split, when the split sheet covers the top bar. `cuts.json` keeps only the steps: it drops waiting (the session's own tool delays,
 Solflare's backup reminder and rating popup, the Android "Open with" wallet chooser, the black camera box while a sheet was half up)
 and two moments the phone showed something private (the notification shade, a volume panel). Dropped for length: the "Made for Seeker" card, the Bonk refusal and
 the real-USDC/wrong-network refusals (in `script.json` "dropped"). Captions sit in a band below the picture.
@@ -53,8 +55,9 @@ Every spoken or carded claim, checked against the app, its code or the chain:
 | history keeps real and test payments | history sheet in `real-paid` |
 | devnet USDC checked against Price Lens's own list, because CoinGecko covers the main network | pay screen text; README USDC section |
 | 1.5 USDC reached the shop on devnet | tx 7T9wyMo7…uaiVi1m finalized, memo "Order 43"; shop 14 -> 15.5 devnet USDC (`devnet.mjs status`) |
-| the website has a test shop with a fresh code every visit | `server/src/shop.ts` (`page(newReference())`); the screenshot's QR decodes to `site-link.txt` |
-| 0.001 SOL on devnet; Solana confirmed it | pay sheet and "Paid 0.001 SOL on devnet. Solana confirmed it." in `site-pay`; reference 8mktFjuP...8xVXXX has tx PgnuLxh2...VCzHTL, finalized, memo "Price Lens site" (devnet `getSignaturesForAddress`) |
+| the website has a test shop with a fresh code every visit | `server/src/shop.ts` (`page(newReference())`); the page frame's code text carries reference ELZ19ebx...frvxRE, the one `site-pay` pays |
+| 0.001 SOL on devnet; Solana confirmed it | pay sheet and "Paid 0.001 SOL on devnet. Solana confirmed it." in `site-pay`; reference ELZ19ebx...frvxRE has tx 38EyUWYZ...PpVVN5hc, finalized, memo "Price Lens site" (devnet `getSignaturesForAddress`) |
+| the page checks Solana too, and turns to Paid | `site3/020.png` "Paid. 0.001 SOL from FfHN...rsHW. See it on Solscan"; the page's script polls `/api/paid` every 3 s (`server/src/shop.ts`) |
 | USDC-SOL is not the USD Coin CoinGecko lists; nothing sent | pay screen text |
 | Corner Cafe is a demo shop wallet the team holds | `CC/.secrets/price-lens-demo-shop.json` (address EetaVutr…Kohx1Cb) |
 | 44 currencies, read on the phone itself | README API table; ML Kit text recognition in `Lens.kt` |
