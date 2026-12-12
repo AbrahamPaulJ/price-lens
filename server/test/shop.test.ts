@@ -1,0 +1,92 @@
+// Corner Cafe: the reference check, the paid check against stubbed Solana answers, and the front page.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { base58, checkPaid, isReference, newReference, paidRoute, payLink, SHOP, unbase58, type Rpc } from "../src/shop.ts";
+import worker from "../src/worker.ts";
+
+const REF = newReference(), PAYER = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM", OTHER = "7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV", SIG = "5aJLarA8P5e21CYZqdSoCuLk86vRpTps9bvKkbdZ4yPBLriWyjoi3HUgQqHqCf4d2wpQ6RVGNdB7j9YXLr4b9ntk";
+// Shapes as Solana's RPC answers them (jsonParsed, trimmed).
+const sigs = (over: object = {}) => [{ signature: SIG, err: null, confirmationStatus: "confirmed", ...over }];
+const tx = (to: string, lamports: number, err: unknown = null, inner = false) => {
+  const ix = { program: "system", programId: "11111111111111111111111111111111", parsed: { type: "transfer", info: { source: PAYER, destination: to, lamports } } };
+  return { meta: { err, innerInstructions: inner ? [{ index: 0, instructions: [ix] }] : [] }, transaction: { message: { instructions: inner ? [] : [ix] } } };
+};
+const stub = (signatures: unknown, transaction: unknown, calls: string[] = []): Rpc => async (method, params) => {
+  calls.push(method);
+  if (method === "getSignaturesForAddress") { assert.equal(params[0], REF); assert.equal((params[1] as any).limit, 5); return signatures; }
+  if (method === "getTransaction") { assert.equal((params[1] as any).encoding, "jsonParsed"); assert.equal((params[1] as any).maxSupportedTransactionVersion, 0); return transaction; }
+  throw new Error("unexpected " + method);
+};
+
+test("references: 32 bytes of base58 only", () => {
+  assert.equal(REF, base58(unbase58(REF)!));
+  assert.equal(unbase58(REF)!.length, 32);
+  for (let i = 0; i < 50; i++) assert.ok(isReference(newReference()));
+  assert.ok(isReference("11111111111111111111111111111111")); // 32 zero bytes
+  assert.ok(isReference(SHOP));
+  for (const bad of ["", "abc", "0" + REF.slice(1), REF.slice(0, -1) + "l", "I".repeat(44), SIG, "1".repeat(31), "<script>"]) assert.equal(isReference(bad), false, bad);
+  assert.ok(payLink(REF).startsWith(`solana:${SHOP}?amount=0.001&reference=${REF}&label=Corner%20Cafe`));
+});
+
+test("paid: a confirmed transfer of 0.001 SOL to the shop", async () => {
+  assert.deepEqual(await checkPaid(stub(sigs(), tx(SHOP, 1_000_000)), REF), { paid: true, signature: SIG, lamports: 1_000_000, from: PAYER });
+  assert.equal((await checkPaid(stub(sigs({ confirmationStatus: "finalized" }), tx(SHOP, 2_000_000, null, true)), REF)).paid, true);
+});
+
+test("not paid: too little, wrong payee, failed, unconfirmed, not found", async () => {
+  assert.deepEqual(await checkPaid(stub(sigs(), tx(SHOP, 999_999)), REF), { paid: false });
+  assert.deepEqual(await checkPaid(stub(sigs(), tx(OTHER, 5_000_000)), REF), { paid: false });
+  assert.deepEqual(await checkPaid(stub(sigs(), tx(SHOP, 1_000_000, { InstructionError: [0, "Custom"] })), REF), { paid: false });
+  const calls: string[] = [];
+  assert.deepEqual(await checkPaid(stub(sigs({ err: { InstructionError: [0, "Custom"] } }), tx(SHOP, 1_000_000), calls), REF), { paid: false });
+  assert.deepEqual(await checkPaid(stub(sigs({ confirmationStatus: "processed" }), tx(SHOP, 1_000_000), calls), REF), { paid: false });
+  assert.deepEqual(calls, ["getSignaturesForAddress", "getSignaturesForAddress"]); // a failed or unconfirmed signature is never fetched
+  assert.deepEqual(await checkPaid(stub([], null), REF), { paid: false });
+  assert.deepEqual(await checkPaid(stub(sigs(), null), REF), { paid: false });
+});
+
+test("/api/paid: 400 on a bad reference, paid kept 10 minutes, unpaid 2 seconds, Solana down is a 502", async () => {
+  const kept = new Map<string, [string, number]>(), cache = { get: async (k: string) => kept.get(k)?.[0] ?? null, put: async (k: string, v: string, s: number) => { kept.set(k, [v, s]); } };
+  const call = async (ref: string, rpc: Rpc) => { const r = await paidRoute(new URL(`http://x/api/paid?reference=${encodeURIComponent(ref)}`), rpc, cache); return { status: r.status, body: await r.json() }; };
+  const never: Rpc = async () => { throw new Error("must not be asked"); };
+  assert.equal((await call("nope", never)).status, 400);
+  assert.equal((await call(SIG, never)).status, 400);
+  const unpaid = newReference();
+  assert.deepEqual((await call(unpaid, async (m) => (m === "getSignaturesForAddress" ? [] : null))).body, { paid: false });
+  assert.equal(kept.get("paid:" + unpaid)?.[1], 2);
+  const r = await call(REF, stub(sigs(), tx(SHOP, 1_000_000)));
+  assert.equal(r.status, 200); assert.equal(r.body.paid, true); assert.equal(kept.get("paid:" + REF)?.[1], 600);
+  assert.equal((await call(REF, never)).body.signature, SIG); // from the cache
+  const down = newReference();
+  const blocked = await call(down, async () => { throw new Error("Solana answered 403"); });
+  assert.equal(blocked.status, 502); assert.equal(blocked.body.direct, true); // the page then checks from the browser
+  assert.equal(kept.has("paid:" + down), false);
+});
+
+test("/ is an HTML page with a fresh QR code, the app link and CoinGecko's credit", async () => {
+  const get = async () => { const r = await worker.fetch(new Request("http://x/"), { COINGECKO_API_KEY: "" }); return { r, html: await r.text() }; };
+  const { r, html } = await get(), again = (await get()).html;
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("content-type") ?? "", /^text\/html/);
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  assert.match(html, /^<!DOCTYPE html>/);
+  assert.match(html, /<svg [^>]*viewBox="0 0 (\d+) \1"[^>]*>.*<path fill="#000" d="M[\d hvzM-]+"/s);
+  const ref = html.match(/reference=([1-9A-HJ-NP-Za-km-z]+)&/)?.[1] ?? "";
+  assert.ok(isReference(ref));
+  assert.notEqual(ref, again.match(/reference=([1-9A-HJ-NP-Za-km-z]+)&/)?.[1]); // a new code for each visit
+  for (const s of ["https://github.com/AbrahamPaulJ/price-lens/releases/latest", 'href="/privacy"', "Powered by", "https://www.coingecko.com/en/api", "Corner Cafe, a test shop", "Get test SOL", "/api/paid?reference="]) assert.ok(html.includes(s), s);
+  assert.equal(/<script[^>]+src=|<link[^>]+href=|@import|url\(/i.test(html), false); // nothing loaded from elsewhere
+  assert.equal(html.includes("—"), false);
+});
+
+test("the page's own check, used when devnet refuses the server, gives the same answers", async () => {
+  const html = await (await worker.fetch(new Request("http://x/"), { COINGECKO_API_KEY: "" })).text();
+  const src = html.match(/var check=\(([\s\S]*?)\);\n\/\/ end check/)?.[1] ?? "";
+  assert.ok(src.startsWith("async function checkPaid("));
+  const check = new Function("return (" + src + ")")();
+  const cases: [Rpc, boolean][] = [[stub(sigs(), tx(SHOP, 1_000_000)), true], [stub(sigs(), tx(SHOP, 2_000_000, null, true)), true], [stub(sigs(), tx(SHOP, 999_999)), false],
+    [stub(sigs(), tx(OTHER, 5_000_000)), false], [stub(sigs(), tx(SHOP, 1_000_000, { InstructionError: [0, "Custom"] })), false], [stub([], null), false]];
+  for (const [rpc, paid] of cases) assert.equal((await check(rpc, REF, SHOP, 1_000_000)).paid, paid);
+  assert.deepEqual(await check(stub(sigs(), tx(SHOP, 1_000_000)), REF, SHOP, 1_000_000), { paid: true, signature: SIG, lamports: 1_000_000, from: PAYER });
+  assert.ok(html.includes('check(rpc,ref,"' + SHOP + '",1000000)'));
+});
