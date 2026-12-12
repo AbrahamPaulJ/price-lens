@@ -18,6 +18,7 @@ INK = "0x0E0F12"
 script = json.loads((HERE / "script.json").read_text(encoding="utf-8"))
 speech = json.loads((WORK / "durations.json").read_text())["seconds"]
 ff = lambda *a: subprocess.run(["ffmpeg", "-y", "-v", "error", *a], check=True)
+for old in SEG.glob("*.mp4"): old.unlink()  # segments of scenes no longer in the script would otherwise join the cut
 
 plan, at = [], 0.0
 for i, b in enumerate(script["beats"]):

@@ -1,7 +1,7 @@
 {
   "voice": "af_heart",
   "speed": 1.12,
-  "note": "One scene per beat. kind: card (a full-frame title, drawn by cards.py) or phone (a clip in work/clips/<id>.mp4: read and worth filmed Dec 5 by record.py (connect dropped Dec 12: its clip showed the old whodumpit server address); the real-*, usdc-* and refuse-* scenes cut from the Dec 12 2026 filming by make_clips.py, see cuts.json). text is the caption, say what the voice is given where it needs help. captions: false where the card already shows the words. Figures must match the README and the chain.",
+  "note": "One scene per beat. kind: card (a full-frame title, drawn by cards.py) or phone (a clip in work/clips/<id>.mp4: read and worth filmed Dec 5 by record.py; the real-*, usdc-* and refuse-* scenes cut from the Dec 12 2026 morning filming, and trend, split-*, site-pay from the Dec 12 afternoon takes (Price Lens 1.4.0), by make_clips.py, see cuts.json; site-page is a still of the website from that session). text is the caption, say what the voice is given where it needs help. captions: false where the card already shows the words. Figures must match the screen, the README and the chain. 'dropped' keeps beats cut for length (v4, Dec 12).",
   "beats": [
     {
       "id": "hook",
@@ -29,9 +29,30 @@
     {
       "id": "worth",
       "kind": "phone",
-      "seconds": 10,
-      "text": "Tap a price. Six fifty is 0.078 SOL, or 4.28 USDC, at CoinGecko's live price in 44 currencies. SOL moved a lot today. USDC holds its value.",
-      "say": "Tap a price. Six fifty is zero point zero seven eight sol, or four twenty eight in USD-C, at CoinGecko's live price, in forty four currencies. Sol moved a lot today. USD-C holds its value."
+      "seconds": 9,
+      "text": "Tap a price. Six fifty is 0.078 SOL, or 4.28 USDC, at CoinGecko's live price, in 44 currencies.",
+      "say": "Tap a price. Six fifty is zero point zero seven eight sol, or four twenty eight in USD-C, at CoinGecko's live price, in forty four currencies."
+    },
+    {
+      "id": "trend",
+      "kind": "phone",
+      "seconds": 16.5,
+      "text": "Or type a price: 45 Australian dollars. On 13 November this cost 0.375 SOL; today 0.51. Each coin shows its last 7 and 30 days. CoinGecko's month and week are behind every price.",
+      "say": "Or type a price: forty five Australian dollars. On the thirteenth of November this cost zero point three seven five sol; today, zero point five one. Each coin shows its last seven and thirty days. CoinGecko's month and week are behind every price."
+    },
+    {
+      "id": "split-make",
+      "kind": "phone",
+      "seconds": 12.1,
+      "text": "Split the bill: no shop needed. Three people, you included. Each friend gets their own code for an exact share: about 0.17 SOL, or 15 dollars.",
+      "say": "Split the bill: no shop needed. Three people, you included. Each friend gets their own code for an exact share: about zero point one seven sol, or fifteen dollars."
+    },
+    {
+      "id": "split-paid",
+      "kind": "phone",
+      "seconds": 12,
+      "text": "Price Lens watches Solana and ticks each share off when it's paid in full. Here a friend's test wallet pays share two on devnet. Ticked off. Share three, paid later: everyone has paid.",
+      "say": "Price Lens watches Solana and ticks each share off when it's paid in full. Here a friend's test wallet pays share two on dev-net. Ticked off. Share three, paid later: everyone has paid."
     },
     {
       "id": "real-pay",
@@ -67,6 +88,20 @@
       "say": "Pay hands it to Solana Mobile's test wallet. Approve, send, and one point five USD-C reaches the shop on dev-net. Solana confirmed it."
     },
     {
+      "id": "site-page",
+      "kind": "phone",
+      "seconds": 6,
+      "text": "No shop nearby? Try it from your laptop. The Price Lens website has a test shop, with a fresh code on every visit.",
+      "say": "No shop nearby? Try it from your laptop. The Price Lens website has a test shop, with a fresh code on every visit."
+    },
+    {
+      "id": "site-pay",
+      "kind": "phone",
+      "seconds": 11.5,
+      "text": "The phone opens that code as a link: 0.001 SOL on devnet. Pay, approve in the test wallet, send. Solana confirmed it.",
+      "say": "The phone opens that code as a link: zero point zero zero one sol, on dev-net. Pay, approve in the test wallet, send. Solana confirmed it."
+    },
+    {
       "id": "refuse-copy",
       "kind": "phone",
       "seconds": 10,
@@ -74,34 +109,13 @@
       "say": "Price Lens won't pay what it can't check. This coin is called USD-C dash sol, but it is not the USD Coin CoinGecko lists. Nothing is sent."
     },
     {
-      "id": "refuse-bonk",
-      "kind": "phone",
-      "seconds": 6.1,
-      "text": "Codes in other coins, like Bonk, are refused for now, before your wallet is asked."
-    },
-    {
-      "id": "refuse-usdc",
-      "kind": "phone",
-      "seconds": 10.5,
-      "text": "Real USDC is matched against CoinGecko's own listing. And a real money code can't be paid with play money.",
-      "say": "Real USD-C is matched against CoinGecko's own listing. And a real money code can't be paid with play money."
-    },
-    {
       "id": "proof",
       "kind": "card",
       "captions": false,
       "title": "Paid on Solana",
       "sub": "Real SOL, main network: 5aJLarA8...r4b9ntk. Test USDC, devnet: 7T9wyMo7...uaiVi1m. Both on Solscan. Corner Cafe is a demo shop wallet the Price Lens team holds.",
-      "text": "Both payments are on Solscan: real SOL on Solana's main network, and test USDC on devnet. Corner Cafe is a demo shop wallet we hold.",
-      "say": "Both payments are on Solscan: real sol on Solana's main network, and test USD-C on dev-net. Corner Cafe is a demo shop wallet we hold."
-    },
-    {
-      "id": "seeker",
-      "kind": "card",
-      "captions": false,
-      "title": "Made for Seeker",
-      "sub": "Your .skr name and Genesis Token in the wallet bar. Pay anyone by their .skr name.",
-      "text": "On a Seeker, your dot S K R name and Genesis Token show in the wallet bar, and you can pay anyone by their dot S K R name."
+      "text": "The real SOL and test USDC payments are on Solscan. Corner Cafe is a demo shop wallet we hold.",
+      "say": "The real sol and test USD-C payments are on Solscan. Corner Cafe is a demo shop wallet we hold."
     },
     {
       "id": "outro",
@@ -112,5 +126,28 @@
       "text": "Price Lens. Prices from CoinGecko, payments on Solana. The APK is on GitHub.",
       "say": "Price Lens. Prices from CoinGecko, payments on Solana. The A-P-K is on GitHub."
     }
-  ]
+  ],
+  "dropped": {
+    "refuse-bonk": {
+      "id": "refuse-bonk",
+      "kind": "phone",
+      "seconds": 6.1,
+      "text": "Codes in other coins, like Bonk, are refused for now, before your wallet is asked."
+    },
+    "refuse-usdc": {
+      "id": "refuse-usdc",
+      "kind": "phone",
+      "seconds": 10.5,
+      "text": "Real USDC is matched against CoinGecko's own listing. And a real money code can't be paid with play money.",
+      "say": "Real USD-C is matched against CoinGecko's own listing. And a real money code can't be paid with play money."
+    },
+    "seeker": {
+      "id": "seeker",
+      "kind": "card",
+      "captions": false,
+      "title": "Made for Seeker",
+      "sub": "Your .skr name and Genesis Token in the wallet bar. Pay anyone by their .skr name.",
+      "text": "On a Seeker, your dot S K R name and Genesis Token show in the wallet bar, and you can pay anyone by their dot S K R name."
+    }
+  }
 }

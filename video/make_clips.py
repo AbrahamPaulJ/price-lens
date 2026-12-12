@@ -1,5 +1,6 @@
 """Cuts the Dec 12 2026 takes into scene clips: work/clips/<id>.mp4 for each scene in cuts.json, its parts joined in order
-at a constant 30 fps (screenrecord's own clips have a variable frame rate). Nothing inside a part is changed.
+at a constant 30 fps (screenrecord's own clips have a variable frame rate). Nothing inside a part is changed. "stills" in
+cuts.json become scenes too (a screenshot with a slow zoom).
 
 The phone lay still during these takes, so its camera box shows black. Where a scene names the code it pays ("codes" in
 cuts.json), that code's QR card is drawn inside the camera box, labelled "the shop's code, opened as a link" (the codes were
@@ -119,6 +120,24 @@ def testcard_scene(sid):
     return spans + [("half",) + h for h in half]
 
 
+def still_scene(sid, spec):
+    """A still image as a phone-sized scene (1080x2340): the image fitted on its own page colour, below the 100 px the cut crops off the top (with room for the zoom)
+    off the top, with a slow 4% zoom. Used for the website's screenshot (site-page): nothing on it is changed."""
+    shot = Image.open(SRC / spec["image"]).convert("RGB")
+    canvas = Image.new("RGB", (1080, 2340), shot.getpixel((5, 5)))
+    w = 940; h = int(shot.height * w / shot.width)
+    canvas.paste(shot.resize((w, h), Image.LANCZOS), ((1080 - w) // 2, 170))
+    png = OUT / f"{sid}.png"; canvas.save(png)
+    n = int(spec["seconds"] * 30)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-loop", "1", "-i", str(png), "-vf",
+                    f"scale=2160:4680,zoompan=z='1+0.04*on/{n}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1080x2340:fps=30,format=yuv420p",
+                    "-frames:v", str(n), "-c:v", "libx264", "-preset", "medium", "-crf", "16", str(OUT / f"{sid}.mp4")], check=True)
+    png.unlink()
+    print(f"{sid}: still {spec['image']}, {spec['seconds']} s")
+
+
+for sid, spec in cuts.get("stills", {}).items():
+    if not sys.argv[1:] or sid in sys.argv[1:]: still_scene(sid, spec)
 for sid in [a for a in sys.argv[1:] if a in cuts.get("testcard", [])] or ([] if sys.argv[1:] else cuts.get("testcard", [])):
     print(f"{sid}: test card shown {testcard_scene(sid)}")
 want = [a for a in sys.argv[1:] if a in cuts["scenes"]] or ([] if sys.argv[1:] else list(cuts["scenes"]))
