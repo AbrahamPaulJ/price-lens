@@ -4,100 +4,99 @@
 
 For anyone who holds SOL or USDC but sees prices in dollars, euros or yen: a coffee for A$6.50, a menu in Tokyo, a price tag in Paris. Price Lens reads the price with the camera, on the phone itself, and shows it in SOL, USDC, SKR or any coin in your wallet, at CoinGecko's live price in 44 currencies, with today's change.
 
-**Paid for real, on a phone (Dec 12 2026):** 0.0035 SOL on Solana's main network, approved in Solflare and confirmed: [5aJLarA8…r4b9ntk](https://solscan.io/tx/5aJLarA8P5e21CYZqdSoCuLk86vRpTps9bvKkbdZ4yPBLriWyjoi3HUgQqHqCf4d2wpQ6RVGNdB7j9YXLr4b9ntk); and 1.5 test USDC on devnet: [7T9wyMo7…uaiVi1m](https://solscan.io/tx/7T9wyMo7sNByJB5dSJpNsxXqa5BNUe3KX6DoCaFxa26YusMzay6YLnsXGKtUtjA1mc6na8N6SGjBuYxiuaiVi1m?cluster=devnet). Both pay Corner Cafe, a demo shop wallet the Price Lens team holds.
+**Paid from a phone (Dec 12 2026):** 0.0035 real SOL on Solana's main network, approved in Solflare and confirmed: [5aJLarA8…r4b9ntk](https://solscan.io/tx/5aJLarA8P5e21CYZqdSoCuLk86vRpTps9bvKkbdZ4yPBLriWyjoi3HUgQqHqCf4d2wpQ6RVGNdB7j9YXLr4b9ntk); and 1.5 test USDC on devnet: [7T9wyMo7…uaiVi1m](https://solscan.io/tx/7T9wyMo7sNByJB5dSJpNsxXqa5BNUe3KX6DoCaFxa26YusMzay6YLnsXGKtUtjA1mc6na8N6SGjBuYxiuaiVi1m?cluster=devnet). Both pay Corner Cafe, a demo shop wallet the Price Lens team holds.
 
 ## What you'll use it for this week (no shop needed)
 
-- **"Is it worth spending my SOL on this?"** Point at any price, online or in a shop, and see it in each coin you hold, at today's price and today's move. Nobody needs to accept crypto for this.
+- **Split the bill.** Point at the total (or type it), pick how many people and SOL or USDC: each friend gets their own Solana Pay code for an exact share (the shares add up to the total to the lamport), paying your wallet. Price Lens ticks each share off when a confirmed payment pays it in full, with who paid.
+- **"Is it worth spending my SOL on this?"** Point at any price, online or in a shop, and see it in each coin you hold, with its 7-day and 30-day move and what the same price cost in SOL a month ago. Nobody needs to accept crypto for this.
 - **Get paid back by a friend.** Type the amount you're owed in your own money and tap **Ask to be paid**: Price Lens shows a Solana Pay QR for exactly that amount in SOL, and your friend scans it with any Solana wallet.
-- **Pay a person, not an address.** **Pay a .skr name** finds who owns a name like `alice.skr` and pays them, and before any payment Price Lens checks on Solana whether the person you're paying holds a Seeker Genesis Token.
-- **And where a shop shows a Solana Pay code,** scan it and pay it in SOL or USDC, signed in your wallet through Seeker Connect. It keeps what you paid, in your own money.
+- **Pay a person, not an address:** **Pay a .skr name** pays whoever owns `alice.skr`, and shows whether they hold a Seeker Genesis Token.
+- **Where a shop shows a Solana Pay code,** pay it in SOL or USDC through Seeker Connect. It keeps what you paid, in your money.
 
 It only makes sense on a phone: the camera reads the price, the wallet signs on the same device, and the code is shown to the person in front of you.
 
 ## What leaves your phone
 
-- **Camera frames never do.** Prices and QR codes are read on the phone by models bundled in the app (`Lens.kt`), so reading works offline.
-- **The server sees** which coins and currency to price, a token address to check, and your public wallet address for balances (cached for two minutes). It holds the CoinGecko key; the APK has none.
-- No account, no analytics: the app asks only for the camera and the internet. [Privacy](https://price-lens.longtail-apps.workers.dev/privacy).
+- **Camera frames never do:** prices and QR codes are read on the phone by bundled models (`Lens.kt`), offline.
+- **The server sees** which coins and currency to price, token addresses to check (a code's coin, your wallet's coins for pool data), and your public wallet address for balances (cached for two minutes). Your SOL balance, payments and split checks go straight to Solana's public servers. **Get test SOL** sends your address to the server's devnet tap (kept up to an hour). It holds the CoinGecko key; the APK has none.
+- No account and no analytics of our own; the camera is the only permission it asks for. Google's ML Kit, which reads the camera on the phone, may send Google usage statistics (never images). [Privacy](https://price-lens.longtail-apps.workers.dev/privacy).
 
 ## What CoinGecko decides
 
 CoinGecko's number is the money that leaves your wallet. It decides:
 
-- **How much SOL is sent.** For a price the camera read (or you typed), the SOL amount is that price divided by CoinGecko's SOL price in the same money, held for one minute and sent to the lamport. Prices older than 90 seconds are fetched again first.
-- **Whether a coin is really USDC.** A code that asks for a token names its address. Price Lens asks CoinGecko's onchain data what that address is, then checks it is the exact Solana address CoinGecko lists for USD Coin. A look-alike stops the payment: "This coin is called USDC-SOL, but it is not the USD Coin CoinGecko lists (EPjF…Dt1v). It may be a copy. Price Lens won't pay it. Nothing was sent."
-- **Whether a real payment is allowed:** up to US$50, checked at CoinGecko's US dollar price.
-- **Which coins you see first:** the coins your connected wallet holds, read from CoinGecko's onchain wallet balances (coins CoinGecko can price and worth US$1 or more, up to 12), then SOL and USDC.
+- **How much SOL is sent:** the price divided by CoinGecko's SOL price in the same money (re-fetched when over 90 seconds old), held for one minute, sent to the lamport.
+- **Whether a coin is really USDC.** A code that asks for a token names its address. Price Lens asks CoinGecko's onchain data what that address is, then checks it is the exact Solana address CoinGecko lists for USD Coin. A look-alike stops the payment: "This coin is called USDC-SOL, but it is not the USD Coin CoinGecko lists (EPjF…Dt1v)… Nothing was sent."
+- **Which coins you see first:** your wallet's coins, from CoinGecko's onchain wallet balances (worth US$1 or more, up to 12).
+- **A month, not a day.** Under the price: "On 13 Nov this cost 0.375 SOL; today 0.511 SOL" from CoinGecko's 30-day SOL chart in your money, with a tiny chart; under each coin its 7-day and 30-day change and a 7-day line.
+- **Small coins you hold:** how much money their top pool holds, from CoinGecko's onchain data ("selling much of it would move the price").
 - **Spend or hold.** Under each coin: USD Coin says "Holds its value: a digital dollar"; a coin that moved 8% or more in the last 24 hours, in your money, gives that move and warns "this amount may be worth more or less tomorrow".
 
 | Point at a price | See what it's worth | Pay a code | What you paid |
 |---|---|---|---|
-| ![The camera reads a cafe menu](docs/shot1-camera.png) | ![$6.50 is 0.0751 SOL or 4.28 USDC](docs/shot2-worth.png) | ![Paying Corner Cafe 0.02 SOL](docs/shot3-confirm.png) | ![The payment in Australian dollars](docs/shot4-paid.png) |
+| ![The camera reads a cafe menu](docs/shot1-camera.png) | ![A$6.50 is 0.0751 SOL or 4.276 USDC](docs/shot2-worth.png) | ![Paying Corner Cafe 0.02 SOL](docs/shot3-confirm.png) | ![The payment in Australian dollars](docs/shot4-paid.png) |
 
-Screenshots from a Samsung Galaxy S25 Ultra on 5 December 2026, release build, pointed at our test card (`research/testcard.html`: a cafe menu and a devnet Solana Pay code).
+Screenshots: Galaxy S25 Ultra, 5 December 2026, pointed at our test card (`research/testcard.html`).
 
 ## Try it in two minutes
 
-1. Install [the APK from the latest release](https://github.com/AbrahamPaulJ/price-lens/releases/latest) (1.3.2 or newer; signed, arm64, Android 8 or newer; SHA-256 beside it), and Solana Mobile's test wallet [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) (`fakewallet-v1-release.apk`) if you don't have a devnet wallet.
+1. Install [the APK from the latest release](https://github.com/AbrahamPaulJ/price-lens/releases/latest) (1.4.0 or newer; signed, arm64, Android 8 or newer; SHA-256 beside it), and Solana Mobile's test wallet [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) (`fakewallet-v1-release.apk`) if you don't have a devnet wallet.
 2. Open Price Lens and allow the camera. Point it at a price, or tap **Type** and enter one.
 3. Tap the price: you see it in SOL, USDC, SKR, BTC, ETH, BONK and JUP, with today's change.
 4. Tap **Connect wallet**, then **Pay a code** and scan a Solana Pay QR (or open any `solana:` link). If your test wallet is empty, tap **Get test SOL**: Price Lens's own tap sends 0.05 devnet SOL.
 5. Tap **Pay with your wallet** and approve. The payment shows in **Paid**, in your money, with a link to Solscan.
 
-Price Lens starts on **devnet**: play money, nothing real is spent. To try it without a shop, open `research/testcard.html` on a computer and point the phone at it.
+Price Lens starts on **devnet**: play money, nothing real is spent. **No shop? Open [price-lens.longtail-apps.workers.dev](https://price-lens.longtail-apps.workers.dev) on a laptop:** its Corner Cafe test code is fresh for each visit, and the page turns to **Paid** when your phone pays it.
 
 ## Paying with real SOL
 
-Tap **Devnet** in the top bar and choose **Use real SOL** to pay on Solana's main network. Real money gets safeguards:
-
-- **The price is held for one minute.** The pay screen shows exactly how much will be sent and counts down; after a minute you must look at a new price before paying. What you see is what is sent, to the lamport.
-- **Up to US$50 a payment** while Price Lens is new, checked at CoinGecko's price.
-- **Your balance is checked first:** if the wallet can't cover the payment and Solana's base fee, the wallet is never asked.
-- **A red "Real money" banner** on every pay screen, the full address you're paying, Solana's base network fee (a wallet can add a priority fee: Solflare's real payment paid 0.000047 SOL), the shop's note, and whether the payee holds a Seeker Genesis Token.
-- **Your wallet shows the payment and asks you to approve it,** then Price Lens waits for Solana to confirm before calling it paid.
+Tap **Devnet** in the top bar and choose **Use real SOL**. Safeguards: the price is held for one minute and sent to the lamport; up to US$50 a payment at CoinGecko's price; your balance and Solana's base fee are checked before the wallet is asked; a red "Real money" banner with the full address, the base fee (a wallet can add a priority fee: Solflare's real payment paid 0.000047 SOL), the shop's note and whether the payee holds a Seeker Genesis Token. Your wallet asks you to approve, and Price Lens waits for Solana to confirm.
 
 ## Paying a code that asks for USDC
 
-Only the real USDC: on the main network the CoinGecko check above; on devnet Circle's test USDC (`4zMM…ncDU`), and the pay screen says which decided. Solana is then asked about the token's program and decimals, your balances and the shop's USDC account, and the transfer is `transfer_checked`, byte for byte what `@solana/spl-token` builds (`research/token-check.mjs`).
+Only the real USDC: on the main network the CoinGecko check above; on devnet Circle's test USDC (`4zMM…ncDU`). Solana is then asked about the token's program and decimals, your balances and the shop's USDC account; the transfer is `transfer_checked`, byte for byte what `@solana/spl-token` builds.
 
 ## Tested on a real phone
 
-- **Real payments:** the two above. On the same phone, the look-alike "USDC-SOL", a Bonk code and a real-USDC code on devnet were refused before any wallet was asked.
+- **Split the bill** (1.4.0, devnet): a A$45 bill split 3 ways; a friend's test wallet paid the two friends' shares ([55Nzpp9L…wxkFz](https://solscan.io/tx/55Nzpp9L2yTMnyWtNdxPgTPz5xuHqcmaXK2fnauqA6st6dNGKWzk6Xz7DphyGvKgc81fqi5ykBVquqUjhL4wxkFz?cluster=devnet), [4DdpRn1s…o2eqAb](https://solscan.io/tx/4DdpRn1swkJ21T82atepgZAqwoP6rvVzEHU9w9iynSecGJ7tZe5Aq1mxEKi8WAcmcsqnKmtYPUxrMGkuWqo2eqAb?cluster=devnet)) and Price Lens ticked both off.
+- **The website's test shop:** the phone paid its code with Fake Wallet and the page turned to Paid ([PgnuLxh2…VCzHTL](https://solscan.io/tx/PgnuLxh2s5DQXfGxe5amEa6ZQ3h2Fx7o9PB3LX65ahyLr8FB52v78GZXKsLkev5Y71BwHAfezWEcvddMQVCzHTL?cluster=devnet)).
+- **Payments from the phone:** the real 0.0035 SOL and the devnet USDC above. On the same phone, the look-alike "USDC-SOL", a Bonk code and a real-USDC code on devnet were refused before any wallet was asked.
 - Reads $6.50, A$ 5.20, €12,90, ¥1,200 and Rs 60 off the test card, only once three frames agree inside the aiming box.
-- With real SOL on, refuses before the wallet is asked: too little SOL ("Your wallet has 0 SOL… Nothing was sent.") and a payment over the US$50 limit.
-- Looks up a real .skr name on the phone and shows its owner's Seeker Genesis Token number.
-- **29 unit tests pass** (24 app, 5 server; Dec 12 2026): price reading in nine formats, Solana Pay codes, the SOL and USDC transfers byte for byte against @solana/web3.js and @solana/spl-token, and the coin check against a stand-in server (real USD Coin, look-alike, unknown coin, CoinGecko down).
-- Server: [health](https://price-lens.longtail-apps.workers.dev/api/health), [privacy](https://price-lens.longtail-apps.workers.dev/privacy).
+- With real SOL on, refuses too little SOL and a payment over US$50 before the wallet is asked.
+- **54 unit tests pass** (37 app, 17 server; Dec 12 2026): price reading in nine formats, Solana Pay codes, the split's exact shares and its payment check (against the two real payments above), the SOL and USDC transfers byte for byte against @solana/web3.js and @solana/spl-token, and the coin check against a stand-in server (real USD Coin, look-alike, unknown coin, CoinGecko down).
 
 ## How CoinGecko API is used
 
-Prices are the product. The app never talks to CoinGecko directly: a small server holds the key, so no key ships in the APK.
+The app never talks to CoinGecko directly: a small server holds the key, so no key ships in the APK.
 
 | Endpoint | Used for |
 |---|---|
 | `/simple/price` with 44 `vs_currencies` and 24-hour change | What one coin costs in your money; the exact SOL a payment sends and the US$50 check; today's move behind the spend-or-hold line |
 | `/onchain/networks/solana/tokens/{address}`, then `/coins/{id}` | Which coin a payment code asks for, and whether it is the USD Coin CoinGecko lists or a copy |
 | `/onchain/wallets/{address}/balances` | The coins in a connected wallet, so a price shows in what you actually hold |
-| `/coins/markets`, `/search` | Coin names and symbols; adding any coin |
+| `/coins/markets` with `sparkline` and `price_change_percentage=7d,30d` | Each coin's 7-day and 30-day move and its 7-day line; names and symbols |
+| `/coins/solana/market_chart` (30 days, your money) | "On 13 Nov this cost X SOL; today Y SOL" |
+| `/onchain/networks/solana/tokens/multi/{addresses}` with `top_pools` | How much money a small coin's top pool holds |
+| `/search` | Adding any coin |
 
 ## How Solana is used
 
 - **Seeker Connect** (Mobile Wallet Adapter) to connect, and to sign and send payments.
-- **Seeker names and Genesis Tokens,** read from mainnet: .skr name accounts (AllDomains), the wallet's primary name, and Token-2022 mints in the Seeker Genesis Token group, following `@solana-mobile/skr-domain` and `@solana-mobile/skr-genesis-token` (`Seeker.kt`; the .skr account address is checked in the tests).
+- **Seeker names and Genesis Tokens,** read from mainnet as `@solana-mobile/skr-domain` and `skr-genesis-token` do (`Seeker.kt`).
 - **Solana Pay:** reads `solana:` codes and links (SOL and `spl-token` USDC), and makes them.
 - **Transfers built on the phone,** with a shop's references and memo (`Pay.kt`, `research/reference-check.mjs`); **payments confirmed** by polling the signature until Solana confirms it.
 
 ## Honest limits
 
-- Paying needs a Solana Pay code, a .skr name or a friend's wallet. Few shops show a code yet, so most weeks Price Lens is a price check and a way to be paid back.
-- The SOL amount is CoinGecko's price, not an exchange quote; a code that names its own amount is paid that amount. Spend-or-hold looks back 24 hours: it says what moved, not what will.
-- Tested on a Galaxy S25 Ultra, not on a Seeker. Solflare and Fake Wallet sign and send; Phantom (an email-login account, 26.45.0) received the request but never showed its approval sheet. Solflare blocked the old workers.dev identity as "Scam site detected", so since 1.3.2 the app names its GitHub page to wallets, and Fake Wallet marks it unverified; a domain of our own would fix that.
+- Few shops show a Solana Pay code yet, so most weeks Price Lens is a price check, a way to be paid back and a way to split a bill. Split was tested on devnet with a test wallet as the friend.
+- The SOL amount is CoinGecko's price, not an exchange quote; a code that names its own amount is paid that amount. The day, week and month lines say what moved, not what will.
+- Tested on a Galaxy S25 Ultra, not on a Seeker. Solflare and Fake Wallet sign and send; Phantom (email login, 26.45.0) never showed its approval sheet. Wallets see the app as its GitHub page (Solflare flagged the workers.dev address as a scam site), so Fake Wallet marks it unverified; our own domain would fix that.
 - Real payments are capped at US$50. USDC was paid on devnet only.
 
 ## Build it
 
 - App: `price-lens/`, Kotlin and Jetpack Compose, from Solana Mobile's `kotlin-compose-minimal` template. `./gradlew assembleDebug`, tests with `./gradlew testDebugUnitTest`.
-- Server: `server/`, a Cloudflare Worker. `npm run dev` with a CoinGecko Pro API key as `COINGECKO_API_KEY` in `.env` (see `.env.example`). Debug builds talk to it through `adb reverse tcp:8793 tcp:8793`.
+- Server: `server/`, a Cloudflare Worker. `npm run dev` with a CoinGecko Pro API key as `COINGECKO_API_KEY` in `.env` (see `.env.example`).
 
 Built with help from Claude Code. [Powered by Coingecko API](https://www.coingecko.com/en/api). Prices are CoinGecko's; conversions and labels are worked out by Price Lens. Not financial advice.
