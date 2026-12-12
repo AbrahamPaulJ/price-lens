@@ -40,6 +40,11 @@ data class Quote(val units: Long, val money: Double, val currency: String, val u
     val amount: Double get() = BigDecimal.valueOf(units, decimals).toDouble()
 }
 
+/** A payment that went out: what was paid, how long Solana took to confirm it ([secs], null when it has not confirmed yet). */
+data class Done(val paid: Paid, val exact: String, val secs: Int?, val fee: String = "0.000005 SOL",
+    /** An earlier payment opened from Activity ([old]), and what Solana says about it now ([chain]: "finalized", "confirmed", "failed", "not found", "unreachable"; null while asking). */
+    val old: Boolean = false, val chain: String? = null)
+
 /** A payment stopped before the wallet was asked; its message says why. */
 class Refused(message: String) : Exception(message)
 private fun refuse(message: String): Nothing = throw Refused(message)
@@ -54,9 +59,24 @@ data class UiState(
     val home: String = Prices.local(),
     val rates: Rates? = null,
     val held: List<Held> = emptyList(),
-    val seen: List<Seen> = emptyList(),
+    /** What the camera is showing now: prices (each where it was seen) and, apart from them, a QR code. */
+    val spots: List<Spot> = emptyList(),
+    val found: CodeSeen? = null,
+    /** The camera picture's width over its height, upright: the outlines on screen are placed with it. */
+    val aspect: Float = 0.75f,
     val picked: Seen? = null,
-    val codes: Boolean = false,
+    /** A price is picked and the camera is looking for the shop's code to pay it. */
+    val seeking: Boolean = false,
+    /** What a picked or shared photo held, while its sheet is open. */
+    val photo: PhotoFound? = null,
+    /** The payment just made, for its receipt screen. */
+    val done: Done? = null,
+    val watches: List<Watch> = emptyList(),
+    val looked: List<Looked> = emptyList(),
+    /** CoinGecko's week and month for the home screen, in the user's own money. */
+    val homeTrend: Trend? = null,
+    val alerts: Boolean = false,
+    val welcomed: Boolean = true,
     val ask: Ask? = null,
     val showMine: Boolean = false,
     val busy: Boolean = false,
@@ -97,7 +117,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val seeker get() = if (_ui.value.mainnet) main else devnet
     private val addresses = mutableMapOf<Boolean, String?>()
     private val prefs = application.getSharedPreferences("price-lens", Context.MODE_PRIVATE)
-    private val _ui = MutableStateFlow(UiState(home = prefs.getString("home", null) ?: Prices.local(), history = loadHistory(), mainnet = prefs.getBoolean("mainnet", false), split = Splits.load(prefs.getString("split", null))))
+    private val _ui = MutableStateFlow(UiState(home = prefs.getString("home", null) ?: Prices.local(), history = loadHistory(), mainnet = prefs.getBoolean("mainnet", false), split = Splits.load(prefs.getString("split", null)),
+        watches = Watches.load(prefs.getString("watches", null)), looked = Watches.loadLooked(prefs.getString("looked", null)),
+        alerts = prefs.getBoolean("alerts", false), welcomed = prefs.getBoolean("welcomed", false)))
     val ui: StateFlow<UiState> = _ui.asStateFlow()
 
     init {
@@ -112,6 +134,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { while (true) { refreshRates(); delay(60_000) } }
     }
 
+    /** Debug builds only: looks at screens that need a wallet, on an emulator that has none. Nothing can be signed with it. */
+    fun seedWallet(address: String) { addresses[_ui.value.mainnet] = address; useWallet(address) }
     private fun useWallet(address: String?) {
         _ui.update { it.copy(address = address, solBalance = null, me = null) }
         if (address != null) { refreshHeld(address); refreshBalance(); viewModelScope.launch { val m = Seekers.of(address); _ui.update { s -> if (s.address == address) s.copy(me = m) else s } } }
@@ -126,7 +150,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun extra() = (_ui.value.held.map { it.id } + prefs.getStringSet("extra", emptySet())!!).toSet()
-    private suspend fun refreshRates() { runCatching { Net.rates(extra()) }.onSuccess { r -> _ui.update { it.copy(rates = r) } }.onFailure { e -> if (_ui.value.rates == null) say(e.message ?: "No prices yet") } }
+    private suspend fun refreshRates() { runCatching { Net.rates(extra()) }.onSuccess { r -> _ui.update { it.copy(rates = r) }; refreshHomeTrend() }.onFailure { e -> if (_ui.value.rates == null) say(e.message ?: "No prices yet") } }
     private fun refreshHeld(address: String) = viewModelScope.launch { runCatching { Net.held(address) }.onSuccess { h -> _ui.update { it.copy(held = h) }; refreshRates(); refreshDepth(h) } }
     /** CoinGecko's market cap and top pool for the tokens the wallet holds, so a small coin can say how thin its market is. */
     private suspend fun refreshDepth(held: List<Held>) {
@@ -141,47 +165,117 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val ids = (_ui.value.rates?.coins?.map { it.id }.orEmpty() + extra()).toSet().ifEmpty { setOf("solana", Tokens.USDC_ID) }
         runCatching { Net.trend(currency, ids) }.onSuccess { n -> _ui.update { s -> if (s.picked?.currency == currency) s.copy(trend = n) else s } }
     }
+    /** The week and month in the user's own money, for Home: fetched again when the money changes or after five minutes. */
+    private fun refreshHomeTrend() = viewModelScope.launch {
+        val home = _ui.value.home; val t = _ui.value.homeTrend
+        if (t != null && t.currency == home && System.currentTimeMillis() / 1000 - t.at < 300) return@launch
+        val ids = (_ui.value.rates?.coins?.map { it.id }.orEmpty() + extra()).toSet().ifEmpty { setOf("solana", Tokens.USDC_ID) }
+        runCatching { Net.trend(home, ids) }.onSuccess { n -> _ui.update { s -> if (s.home == home) s.copy(homeTrend = n) else s } }
+    }
     fun refreshBalance() = viewModelScope.launch { val a = _ui.value.address ?: return@launch; runCatching { Net.balance(a) }.onSuccess { b -> _ui.update { it.copy(solBalance = b) } } }
 
-    fun setHome(code: String) { prefs.edit().putString("home", code).apply(); _ui.update { it.copy(home = code, seen = emptyList()) } }
+    fun setHome(code: String) { prefs.edit().putString("home", code).apply(); _ui.update { it.copy(home = code, spots = emptyList()) }; sightings.clear(); refreshHomeTrend() }
     fun addCoin(id: String) = viewModelScope.launch { prefs.edit().putStringSet("extra", prefs.getStringSet("extra", emptySet())!! + id).apply(); refreshRates() }
 
-    /** Text from the camera: keep the prices it found, newest first, a few at a time. */
-    /** Every price read lately: how many frames it was in, and when it was last seen. */
-    private val sightings = LinkedHashMap<Pair<Double, String>, Triple<Seen, Int, Long>>()
+    /** Every price read lately: how many frames it was in, when it was last seen, and where. */
+    private class Sighting(val seen: Seen, val count: Int, val at: Long, val box: Box?)
+    private val sightings = LinkedHashMap<Pair<Double, String>, Sighting>()
+    private var codeAt = 0L
 
-    /** Text from the camera. A blurry frame can misread "5.20" as "$100.99", so a price only shows once three frames agree,
-     *  and it goes away a few seconds after the camera stops seeing it. Prices with their money printed come first. */
-    /** While a photo's prices are on screen, the live camera doesn't replace them. */
-    private var photoUntil = 0L
-    fun sawText(text: String) {
-        val now = System.currentTimeMillis()
-        if (now < photoUntil) return
-        for (p in Prices.read(text, _ui.value.home)) {
-            val k = p.amount to p.currency; val old = sightings[k]
-            sightings[k] = Triple(p, (old?.second ?: 0) + 1, now)
+    /** One frame of the camera: the text lines and the QR codes in it, read together. A blurry frame can misread "5.20" as
+     *  "$100.99", so a price only shows once three frames agree, and it goes away a few seconds after the camera stops seeing
+     *  it. Prices with their money printed come first. A code shows at once and stays for two and a half seconds after it was
+     *  last seen, so its card does not flicker. Nothing opens by itself: the user taps a price or the code's card. */
+    fun sawFrame(lines: List<TextLine>, codes: List<Pair<String, Box?>>, aspect: Float, now: Long = System.currentTimeMillis()) {
+        for (sp in Scans.prices(lines, _ui.value.home)) {
+            val k = sp.seen.amount to sp.seen.currency; val old = sightings[k]
+            sightings[k] = Sighting(sp.seen, (old?.count ?: 0) + 1, now, sp.box)
         }
-        sightings.entries.removeAll { now - it.value.third > 4000 }
-        val printed = sightings.values.filter { !it.first.guessed }.map { it.first.amount }.toSet() // "€12,90" in one frame, "12,90" in the next: keep the one with its money
-        val shown = sightings.values.filter { it.second >= 3 && !(it.first.guessed && it.first.amount in printed) }.sortedWith(compareBy({ it.first.guessed }, { -it.second })).map { it.first }.take(6)
-        _ui.update { it.copy(seen = shown) }
+        sightings.entries.removeAll { now - it.value.at > 4000 }
+        val printed = sightings.values.filter { !it.seen.guessed }.map { it.seen.amount }.toSet() // "€12,90" in one frame, "12,90" in the next: keep the one with its money
+        val shown = sightings.values.filter { it.count >= 3 && !(it.seen.guessed && it.seen.amount in printed) }.sortedWith(compareBy({ it.seen.guessed }, { -it.count })).take(6)
+            .map { Spot(it.seen, it.box.takeIf { _ -> now - it.at < 1200 }) }
+        val code = Scans.best(codes.map { Scans.code(it.first, it.second) })
+        if (code != null) codeAt = now
+        _ui.update { s -> s.copy(spots = shown, aspect = aspect, found = code ?: s.found?.takeIf { now - codeAt < 2500 }?.copy(box = null)) }
     }
-    /** A photo is one clear picture, so its prices show straight away, without waiting for three frames. */
-    fun sawPhoto(text: String?) {
+    /** Leaving the camera: what it saw is forgotten. */
+    fun clearScan() { sightings.clear(); _ui.update { it.copy(spots = emptyList(), found = null) } }
+
+    /** A photo is one clear picture, so its prices show straight away, without waiting for three frames, and a QR code in it is
+     *  read too. Only a payment code and no price: its pay screen opens. Otherwise a sheet shows what was found. */
+    fun sawPhoto(text: String?, codes: List<String> = emptyList()) {
         val found = text?.let { Prices.read(it, _ui.value.home) }.orEmpty()
         val printed = found.filter { !it.guessed }.map { it.amount }.toSet()
-        val shown = found.filter { !(it.guessed && it.amount in printed) }.sortedBy { it.guessed }.take(6)
-        photoUntil = if (shown.isEmpty()) 0L else System.currentTimeMillis() + 30_000
-        _ui.update { it.copy(seen = shown, message = if (shown.isEmpty()) "No price found in that photo." else null) }
+        val prices = found.filter { !(it.guessed && it.amount in printed) }.sortedBy { it.guessed }.take(6)
+        val code = Scans.best(codes.map { Scans.code(it) })
+        when {
+            text == null && codes.isEmpty() -> _ui.update { it.copy(photo = null, message = "That photo could not be opened.") }
+            prices.isEmpty() && code == null -> _ui.update { it.copy(photo = null, message = "No price or payment code was found in that photo.") }
+            prices.isEmpty() && code?.ask != null -> { _ui.update { it.copy(photo = null) }; review(code.ask) }
+            else -> _ui.update { it.copy(photo = PhotoFound(prices, code), message = null) }
+        }
     }
-    fun pick(s: Seen?) { _ui.update { it.copy(picked = s, ask = null, showMine = false, message = null) }; s?.let { refreshTrend(it.currency) } }
+    fun closePhoto() = _ui.update { it.copy(photo = null) }
+    fun pick(s: Seen?) {
+        _ui.update { it.copy(picked = s, ask = null, showMine = false, message = null, seeking = false, photo = null) }
+        if (s != null) { refreshTrend(s.currency); remember(s) }
+    }
+    /** Keeps the price that was looked at, with its cost in SOL now, for Home and Activity. */
+    private fun remember(s: Seen) {
+        val sol = price("solana", s.currency)?.let { s.amount / it } ?: return
+        _ui.update { it.copy(looked = Watches.looked(it.looked, Looked(System.currentTimeMillis() / 1000, s.amount, s.currency, sol))) }
+        prefs.edit().putString("looked", Watches.saveLooked(_ui.value.looked)).apply()
+    }
+    /** Opens a price again (from Home, Activity or an alert) in the money it was in. */
+    fun open(amount: Double, currency: String) = pick(Seen(amount, currency, "", true))
+    /** From a price: the camera now looks for the shop's code, to pay that price. */
+    fun seekCode(on: Boolean) = _ui.update { it.copy(seeking = on && it.picked != null, message = null) }
+
+    /** Watches the price on screen under [name]: its cost in SOL at CoinGecko's price now is kept, to compare with later. */
+    fun watch(name: String): Boolean {
+        val p = _ui.value.picked ?: return false
+        val sol = price("solana", p.currency)?.let { p.amount / it } ?: return false.also { say("There's no CoinGecko price for that right now. Try again in a minute.") }
+        val w = Watch(System.currentTimeMillis() / 1000, name.trim().ifEmpty { money(p.amount, p.currency) }, p.amount, p.currency, sol)
+        _ui.update { it.copy(watches = (listOf(w) + it.watches).take(Watches.MAX)) }; saveWatches(); return true
+    }
+    fun unwatch(w: Watch) { _ui.update { it.copy(watches = it.watches.filterNot { x -> x.at == w.at }) }; saveWatches() }
+    private fun saveWatches() = prefs.edit().putString("watches", Watches.save(_ui.value.watches)).apply()
+    /** Alerts for watched prices, checked in the background about every 15 minutes (Android's shortest). */
+    fun setAlerts(on: Boolean) { prefs.edit().putBoolean("alerts", on).apply(); _ui.update { it.copy(alerts = on) }; Alerts.schedule(getApplication(), on) }
+    fun welcomed() { prefs.edit().putBoolean("welcomed", true).apply(); _ui.update { it.copy(welcomed = true) } }
+    /** Back in front: the background check may have marked watches as told, and the balance may have moved. */
+    fun resumed() { _ui.update { it.copy(watches = Watches.load(prefs.getString("watches", null)).ifEmpty { it.watches }) }; refreshBalance() }
+    fun clearMessage() = _ui.update { it.copy(message = null) }
+    fun closeDone() = _ui.update { if (it.done?.old == true) it.copy(done = null) else it.copy(done = null, picked = null, seeking = false) }
+    /** An earlier payment's receipt. Solana is asked, now, where the payment stands and what fee it paid: the receipt shows the network's answer, not the phone's memory. */
+    fun receipt(p: Paid) {
+        _ui.update { it.copy(done = Done(p, coins(p.amount), null, fee = "…", old = true)) }
+        viewModelScope.launch {
+            val real = p.net == "mainnet"
+            val chain = runCatching { Net.status(p.tx, real) ?: "not found" }.getOrDefault("unreachable")
+            val fee = runCatching { Net.transaction(p.tx, real)?.getJSONObject("meta")?.getLong("fee") }.getOrNull()
+            _ui.update { s -> if (s.done?.paid?.tx == p.tx) s.copy(done = s.done.copy(chain = chain, fee = fee?.let { "${java.math.BigDecimal.valueOf(it, 9).stripTrailingZeros().toPlainString()} SOL" } ?: "not read")) else s }
+        }
+    }
+    /** Debug builds only (screen checks on an emulator, which has no wallet): puts a payment that really happened into Activity.
+     *  The amount, the payee and the time are read from Solana; only its label and its value in money are passed in. */
+    fun seedPaid(tx: String, real: Boolean, label: String?, money: Double, currency: String) = viewModelScope.launch {
+        val t = runCatching { Net.transaction(tx, real) }.getOrNull() ?: return@launch say("Solana has no transaction $tx")
+        val keys = t.getJSONObject("transaction").getJSONObject("message").getJSONArray("accountKeys"); val meta = t.getJSONObject("meta")
+        val pre = meta.getJSONArray("preBalances"); val post = meta.getJSONArray("postBalances")
+        val i = (0 until keys.length()).maxByOrNull { post.getLong(it) - pre.getLong(it) } ?: return@launch
+        val paid = Paid(t.getLong("blockTime"), money, currency, (post.getLong(i) - pre.getLong(i)) / 1e9, keys.getJSONObject(i).getString("pubkey"), label, tx, if (real) "mainnet" else "devnet", "SOL")
+        _ui.update { it.copy(history = (listOf(paid) + it.history.filter { h -> h.tx != tx }).sortedByDescending { h -> h.at }) }; saveHistory()
+    }
     fun typed(amount: Double) = pick(Seen(amount, _ui.value.home, "", true))
     /** The confirm step: fix what the camera read before converting or paying. */
     fun fixPicked(amount: Double? = null, currency: String? = null) = _ui.update { s -> s.copy(picked = s.picked?.let { p -> p.copy(amount = amount ?: p.amount, currency = currency ?: p.currency, guessed = if (currency != null) false else p.guessed) }) }.also { currency?.let { refreshTrend(it) } }
-    fun scanCodes(on: Boolean) = _ui.update { it.copy(codes = on) }
-    fun sawCode(text: String) {
-        val a = Pay.parse(text) ?: return
-        _ui.update { it.copy(ask = a, codes = false, payee = null, message = null, coin = null, quote = null) }
+    /** A payment link opened from another app. */
+    fun sawCode(text: String) { Pay.parse(text)?.let { review(it) } }
+    /** Opens the pay screen for a request the user chose (the code's card, a photo, a link). */
+    fun review(a: Ask) {
+        _ui.update { it.copy(ask = a, seeking = false, photo = null, payee = null, message = null, coin = null, quote = null, done = null) }
         checkCoin(a)
         viewModelScope.launch { val p = Seekers.of(a.to); _ui.update { s -> if (s.ask?.to == a.to) s.copy(payee = p) else s } }
     }
@@ -190,7 +284,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val l = Seekers.label(name) ?: return@launch say("Type a .skr name, like alice.skr.")
         perform {
             val owner = Seekers.resolve(l) ?: return@perform "Nobody owns $l.skr."
-            _ui.update { it.copy(ask = Ask(owner, null, "$l.skr", null, null), codes = false, payee = Seeker("$l.skr", null)) }; requote()
+            _ui.update { it.copy(ask = Ask(owner, null, "$l.skr", null, null), seeking = false, payee = Seeker("$l.skr", null)) }; requote()
             val g = runCatching { Seekers.genesis(owner) }.getOrNull(); _ui.update { s -> if (s.ask?.to == owner) s.copy(payee = Seeker("$l.skr", g)) else s }
             null
         }
@@ -247,7 +341,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** The price that was picked, in SOL. */
     fun pickedSol(): Double? = _ui.value.picked?.let { p -> price("solana", p.currency)?.let { p.amount / it } }
 
-    fun connect(host: ComponentActivity) = host.lifecycleScope.launch { perform { seeker.connect(host); null } }
+    fun connect(host: ComponentActivity) = host.lifecycleScope.launch { perform(paying = false) { seeker.connect(host); null } }
     fun disconnect() = viewModelScope.launch { perform { seeker.disconnect(); _ui.update { it.copy(held = emptyList(), solBalance = null) }; null } }
 
     fun airdrop() = viewModelScope.launch {
@@ -279,13 +373,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         perform {
             val tx = if (ask.token == null) solTransfer(from, ask, q, real) else coinTransfer(from, ask, q, s.coin, real)
             val sig = Base58.encodeToString(seeker.signAndSendTransactions(host, listOf(tx)).single())
+            val sent = System.currentTimeMillis()
             _ui.update { it.copy(lastTx = sig, message = "Sent. Waiting for Solana to confirm it…") }
             val status = confirm(sig); refreshBalance()
             if (status == "failed") { _ui.update { it.copy(ask = null, quote = null, coin = null) }; return@perform "Solana refused this payment, so it didn't go through. Only the network fee may have been charged." }
             val paid = Paid(System.currentTimeMillis() / 1000, q.money, q.currency, q.amount, ask.to, ask.label, sig, net, q.coin)
-            _ui.update { it.copy(history = listOf(paid) + it.history, ask = null, quote = null, coin = null) }; saveHistory()
-            val what = "${q.exact} ${q.coin}${if (real) "" else " on devnet"}"
-            if (status != null) "Paid $what. Solana confirmed it." else "Sent $what, but Solana hasn't confirmed it yet. Check it on Solscan before you leave."
+            _ui.update { it.copy(history = listOf(paid) + it.history, ask = null, quote = null, coin = null, message = null,
+                done = Done(paid, q.exact, if (status != null) ((System.currentTimeMillis() - sent) / 1000).toInt().coerceAtLeast(1) else null)) }; saveHistory()
+            null
         }
     }
 
@@ -380,10 +475,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun saveSplit() { _ui.value.split?.let { prefs.edit().putString("split", Splits.save(it)).apply() } ?: prefs.edit().remove("split").apply() }
 
     private fun say(m: String) { _ui.update { it.copy(message = m) } }
-    private suspend fun perform(action: suspend () -> String?) {
+    private suspend fun perform(paying: Boolean = true, action: suspend () -> String?) {
         _ui.update { it.copy(busy = true, message = null) }
         try { action()?.let { say(it) } }
-        catch (e: SeekerConnectException) { say(if (!_ui.value.mainnet && (_ui.value.solBalance ?: 0) < 5_000_000) "The payment didn't go through. The wallet has no devnet SOL yet: tap Get test SOL, then try again." else "The wallet didn't send it (${e.code}). Nothing was spent.") }
+        catch (e: SeekerConnectException) { say(if (!paying) "No wallet was connected (${e.code}). Install a Solana wallet such as Solflare, then try again." else if (!_ui.value.mainnet && (_ui.value.solBalance ?: 0) < 5_000_000) "The payment didn't go through. The wallet has no devnet SOL yet: tap Get test SOL, then try again." else "The wallet didn't send it (${e.code}). Nothing was spent.") }
         catch (e: Exception) { say(e.message ?: "Something went wrong.") }
         finally { _ui.update { it.copy(busy = false) } }
     }

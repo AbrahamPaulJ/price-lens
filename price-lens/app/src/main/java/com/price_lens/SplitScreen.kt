@@ -6,69 +6,41 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.Canvas
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.price_lens.ui.theme.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.text.DateFormat
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import java.math.BigDecimal
 
-val Up = Color(0xFF0F6B3F)
-
-/** A small line of prices, oldest on the left. Nothing is drawn for fewer than two points. */
 @Composable
-fun Sparkline(points: List<Double>, color: Color, width: Dp = 64.dp, height: Dp = 22.dp) {
-    if (points.size < 2) return
-    Canvas(Modifier.size(width, height)) {
-        val lo = points.min(); val hi = points.max(); val span = (hi - lo).takeIf { it > 0 } ?: 1.0
-        val path = Path()
-        points.forEachIndexed { i, p ->
-            val o = Offset(size.width * i / (points.size - 1), (size.height * (1 - (p - lo) / span)).toFloat())
-            if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
-        }
-        drawPath(path, color, style = Stroke(width = 1.5.dp.toPx()))
-    }
-}
-
-/** "On 13 Nov this cost 0.0542 SOL; today 0.0737 SOL", with the month as a tiny chart of the cost in SOL. The date is named,
- *  not "30 days ago": CoinGecko's 30-day daily chart starts at 00:00 UTC about 29 days back (31 points: 30 days, then now). */
-@Composable
-fun MonthLine(amount: Double, currency: String, trend: Trend?, solNow: Double?) {
-    val t = trend?.takeIf { it.currency == currency } ?: return
-    val (at, then, now) = Trends.month(amount, t.solMonth, solNow) ?: return
-    val day = SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "dMMM"), Locale.getDefault()).format(Date(at * 1000))
-    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("On $day this cost ${coins(then)} SOL; today ${coins(now)} SOL", color = Ink.copy(alpha = .6f), fontSize = 13.sp, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(8.dp))
-        Sparkline(t.solMonth.map { amount / it.second }, Ink.copy(alpha = .55f))
-    }
-}
+private fun Step(text: String, enabled: Boolean, label: String, onClick: () -> Unit) =
+    Box(Modifier.size(48.dp).clip(CircleShape).border(1.dp, Line, CircleShape).alpha(if (enabled) 1f else .35f).clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) { Text(text, color = Paper, fontSize = 22.sp) }
 
 /** Choosing how to split the price on screen: how many people, whether the user is one of them, and SOL or USDC. */
 @Composable
@@ -79,92 +51,90 @@ fun SplitSetup(s: UiState, vm: MainViewModel, host: ComponentActivity, close: ()
     val total = Tokens.unitsFor(p.amount, vm.price(if (usdc) Tokens.USDC_ID else "solana", p.currency), decimals)
     val each = total?.let { Splits.cut(it, people) }?.first()
     val codes = if (me) people - 1 else people
-    AlertDialog(onDismissRequest = close, title = { Text("Split ${money(p.amount, p.currency)}") },
-        text = { Column {
-            if (s.address == null) Text("Connect a wallet first: each friend pays their share to it, with their own code.")
-            else { Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("People", Modifier.weight(1f), fontSize = 16.sp)
-                OutlinedButton(onClick = { people-- }, enabled = people > Splits.PEOPLE_MIN, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(44.dp)) { Text("-", fontSize = 20.sp) }
-                Text("$people", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 14.dp))
-                OutlinedButton(onClick = { people++ }, enabled = people < Splits.PEOPLE_MAX, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(44.dp)) { Text("+", fontSize = 20.sp) }
+    Sheet(close) {
+        Row(verticalAlignment = Alignment.CenterVertically) { Num("Split ${money(p.amount, p.currency)}", 22.sp, modifier = Modifier.weight(1f)); NetBadge(s.mainnet) }
+        if (s.address == null) {
+            Small("Connect a wallet first: each friend pays their share to it, with their own code.", modifier = Modifier.padding(top = 6.dp, bottom = 14.dp))
+            MainButton("Connect a wallet", icon = Icons.Wallet) { vm.connect(host) }
+        } else {
+            Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Bold("People", modifier = Modifier.weight(1f), size = 16.sp)
+                Step("−", people > Splits.PEOPLE_MIN, "One person fewer") { people-- }
+                Num("$people", 24.sp, modifier = Modifier.padding(horizontal = 18.dp))
+                Step("+", people < Splits.PEOPLE_MAX, "One person more") { people++ }
             }
-            Row(Modifier.clickable { me = !me }, verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(me, { me = it }); Text("I'm one of them (my own share isn't asked for)")
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { me = !me }, verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(me, { me = it }); Text("I'm one of them (my own share isn't asked for)", color = Paper, fontSize = 14.sp)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!usdc, { usdc = false }, { Text("SOL") }); FilterChip(usdc, { usdc = true }, { Text("USDC") })
+            Segments(listOf("In SOL", "In USDC"), if (usdc) 1 else 0, Modifier.padding(top = 4.dp)) { usdc = it == 1 }
+            Spacer(Modifier.height(12.dp))
+            if (each == null) Small(if (total == null) "Getting CoinGecko's price…" else "That amount is too small to split between $people people.")
+            else PriceTag(hole = false) {
+                Label("Each pays about", TagDim)
+                Num("${coins(BigDecimal.valueOf(each, decimals).toDouble())} $symbol", 30.sp, OnTag)
+                Small("${money(p.amount / people, p.currency)} each, at CoinGecko's price now · $codes ${if (codes == 1) "code" else "codes"} to scan, each paying your wallet", TagDim)
             }
-            Spacer(Modifier.height(8.dp))
-            if (each == null) Text(if (total == null) "Waiting for CoinGecko's price…" else "That amount is too small to split between $people people.")
-            else Text("Each pays about ${coins(java.math.BigDecimal.valueOf(each, decimals).toDouble())} $symbol (${money(p.amount / people, p.currency)}), at CoinGecko's price now. " +
-                "$codes ${if (codes == 1) "code" else "codes"} to scan, each paying your wallet.", fontSize = 14.sp)
-            Text(if (s.mainnet) "Real money: your friends pay real $symbol." else "Devnet: play money, nothing real is paid.", color = if (s.mainnet) Real else Dim, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-            s.split?.takeIf { !it.done }?.let { Text("This replaces your open split (${it.paidCount} of ${it.shares.size} paid).", color = Real, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
-            }
-        } },
-        confirmButton = {
-            if (s.address == null) TextButton(onClick = { vm.connect(host) }) { Text("Connect wallet") }
-            else TextButton(onClick = { vm.makeSplit(people, me, usdc); close() }, enabled = each != null && !s.busy) { Text("Make the codes") }
-        },
-        dismissButton = { TextButton(onClick = close) { Text("Cancel") } })
+            Small(if (s.mainnet) "Real money: your friends pay real $symbol." else "Devnet: play money, nothing real is paid.", if (s.mainnet) Real else Dim, Modifier.padding(top = 8.dp))
+            s.split?.takeIf { !it.done }?.let { Small("This replaces your open split (${it.paidCount} of ${it.shares.size} paid).", Real, Modifier.padding(top = 4.dp)) }
+            Spacer(Modifier.height(14.dp))
+            MainButton("Make the codes", icon = Icons.Code, enabled = each != null && !s.busy) { vm.makeSplit(people, me, usdc); close() }
+        }
+    }
 }
 
 /** The split: one Solana Pay code per friend, swiped or tapped through. While this screen is open Price Lens looks on Solana
  *  every 4.5 seconds and ticks a share off once a confirmed payment pays it in full. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SplitSheet(s: UiState, vm: MainViewModel) {
+fun SplitScreen(s: UiState, vm: MainViewModel) {
     val sp = s.split ?: return; val context = LocalContext.current
     val pager = rememberPagerState(pageCount = { sp.shares.size }); val scope = rememberCoroutineScope()
     var ending by remember { mutableStateOf(false) }
     LaunchedEffect(sp.at) { while (vm.checkSplit()) delay(4_500) }
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp, 0.dp, 20.dp, 28.dp)) {
-        if (sp.real) Text("REAL MONEY · Solana main network", color = Paper, fontWeight = FontWeight.Bold, fontSize = 13.sp,
-            modifier = Modifier.padding(bottom = 10.dp).clip(RoundedCornerShape(8.dp)).background(Real).padding(10.dp, 6.dp))
-        Text("Split ${money(sp.money, sp.currency)}", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Black)
-        Text("${sp.people} people${if (sp.includesMe) ", you included" else ""} · ${sp.exact(sp.total)} ${sp.coin} at CoinGecko's price at ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(sp.at * 1000))}" +
-            (sp.mine?.let { " · your own share: ${sp.exact(it)} ${sp.coin}" } ?: ""), color = Ink.copy(alpha = .6f), fontSize = 13.sp)
-        Text(if (sp.done) "Everyone has paid." else "${sp.paidCount} of ${sp.shares.size} paid", color = if (sp.done) Up else Ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
-        // Tap a share to jump to its code; a tick once it is paid.
-        Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            sp.shares.forEachIndexed { i, x ->
-                Text((if (x.paid) "✓ " else "") + x.n, color = if (pager.currentPage == i) Paper else Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(if (pager.currentPage == i) Ink else if (x.paid) Up.copy(alpha = .18f) else Ink.copy(alpha = .08f))
-                        .clickable { scope.launch { pager.animateScrollToPage(i) } }.padding(horizontal = 10.dp, vertical = 6.dp))
+    BackHandler { vm.openSplit(false) }
+    Column(Modifier.fillMaxSize()) {
+        TopBar("Split ${money(sp.money, sp.currency)}", { vm.openSplit(false) }) { Badge(if (sp.done) "Everyone has paid" else "${sp.paidCount} of ${sp.shares.size} paid", if (sp.done) Up else Mint) }
+        Column(Modifier.fillMaxSize().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (sp.real) Text("REAL MONEY · Solana main network", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Real).padding(12.dp, 8.dp))
+            Small("${sp.people} people${if (sp.includesMe) ", you included" else ""} · ${sp.exact(sp.total)} ${sp.coin} at CoinGecko's price at ${clock(sp.at)}" + (sp.mine?.let { " · your own share: ${sp.exact(it)} ${sp.coin}" } ?: ""))
+            // Tap a share to jump to its code; a tick once it is paid.
+            if (sp.shares.size > 1) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Raised).padding(3.dp)) {
+                sp.shares.forEachIndexed { i, x ->
+                    Box(Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(10.dp)).then(if (pager.currentPage == i) Modifier.background(CardBg).border(1.dp, Line, RoundedCornerShape(10.dp)) else Modifier)
+                        .clickable(role = Role.Tab, onClickLabel = "Share ${x.n}") { scope.launch { pager.animateScrollToPage(i) } }, contentAlignment = Alignment.Center) {
+                        Text((if (x.paid) "✓ " else "") + x.n, color = if (x.paid) Up else if (pager.currentPage == i) Paper else Dim, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                    }
+                }
             }
+            HorizontalPager(pager, pageSpacing = 12.dp) { i -> SharePage(sp, sp.shares[i], context) }
+            Small("Paid to your wallet ${short(sp.to)}${if (sp.real) "" else " on devnet"}. Price Lens checks Solana every few seconds while this screen is open, and ticks a share off only when a confirmed payment pays it in full.")
+            GhostButton("End this split", Modifier.fillMaxWidth(), fg = Dim) { ending = true }
         }
-        HorizontalPager(pager) { i -> SharePage(sp, sp.shares[i], context) }
-        Text("Paid to your wallet ${sp.to.take(4)}…${sp.to.takeLast(4)}${if (sp.real) "" else " on devnet"}. Price Lens checks Solana every few seconds while this screen is open, " +
-            "and ticks a share off only when a confirmed payment pays it in full.", color = Ink.copy(alpha = .55f), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
-        TextButton(onClick = { ending = true }) { Text("End this split", color = Ink) }
     }
     if (ending) AlertDialog(onDismissRequest = { ending = false }, title = { Text("End this split?") },
         text = { Text(if (sp.done) "Everyone has paid. The split is cleared from Price Lens; the payments stay in your wallet." else "Price Lens stops watching for the ${sp.shares.size - sp.paidCount} unpaid ${if (sp.shares.size - sp.paidCount == 1) "share" else "shares"}. A friend who pays later still pays your wallet, but it won't be ticked off here.") },
-        confirmButton = { TextButton(onClick = { vm.endSplit(); ending = false }) { Text("End it") } }, dismissButton = { TextButton(onClick = { ending = false }) { Text("Keep it") } })
+        confirmButton = { TextButton(onClick = { vm.endSplit(); ending = false }) { Text("End it") } }, dismissButton = { TextButton(onClick = { ending = false }) { Text("Keep it", color = Dim) } })
 }
 
 @Composable
 private fun SharePage(sp: Split, x: Share, context: Context) {
     val link = remember(x.reference, x.units) { sp.link(x) }
-    val code = remember(link) { qr(link).asImageBitmap() }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Share ${x.n} of ${sp.people}", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Box(contentAlignment = Alignment.Center) {
-            Image(code, "A Solana Pay code for ${sp.exact(x.units)} ${sp.coin}", Modifier.size(230.dp).alpha(if (x.paid) .15f else 1f))
-            if (x.paid) Text("✓ Paid", color = Paper, fontSize = 28.sp, fontWeight = FontWeight.Black, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Up).padding(16.dp, 8.dp))
-        }
-        Text("${sp.exact(x.units)} ${sp.coin}", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Black)
-        Text(money(sp.moneyOf(x.units), sp.currency), color = Ink.copy(alpha = .6f))
-        if (x.paid) {
-            Text("Paid by ${x.payer?.let { "${it.take(4)}…${it.takeLast(4)}" } ?: "a wallet"}", color = Up, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
-            TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(solscan(x.tx!!, sp.net)))) }) { Text("See it on Solscan", color = Ink) }
-        } else {
-            Text("Waiting for this share…", color = Ink.copy(alpha = .55f), fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-            x.note?.let { Text(it, color = Real, fontSize = 13.sp) }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link), "Share ${x.n} of ${sp.people}")) }) { Text("Share link", color = Ink) }
-                OutlinedButton(onClick = { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Solana Pay link", link)) }) { Text("Copy", color = Ink) }
+    val code = rememberQr(link)
+    Column {
+        PriceTag(hole = false) {
+            Label("Share ${x.n} of ${sp.people}" + if (x.paid) "" else " · scan to pay", TagDim, Modifier.align(Alignment.CenterHorizontally))
+            Box(Modifier.padding(vertical = 10.dp).align(Alignment.CenterHorizontally), contentAlignment = Alignment.Center) {
+                if (code != null) Image(code, "A Solana Pay code for ${sp.exact(x.units)} ${sp.coin}", Modifier.size(220.dp).alpha(if (x.paid) .12f else 1f)) else Spacer(Modifier.size(220.dp))
+                if (x.paid) Row(Modifier.clip(RoundedCornerShape(14.dp)).background(TagUp).padding(18.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) { Ic(Icons.Ok, Tag, 24.dp); Spacer(Modifier.width(8.dp)); Num("Paid", 26.sp, Tag) }
             }
+            Num("${sp.exact(x.units)} ${sp.coin}", 30.sp, OnTag, Modifier.align(Alignment.CenterHorizontally))
+            Small(money(sp.moneyOf(x.units), sp.currency) + if (x.paid) " · paid by ${x.payer?.let { short(it) } ?: "a wallet"}" else " · waiting for this share…", if (x.paid) TagUp else TagDim, Modifier.align(Alignment.CenterHorizontally))
+            x.note?.let { Small(it, TagDown, Modifier.padding(top = 4.dp)) }
+        }
+        Spacer(Modifier.height(10.dp))
+        if (x.paid) GhostButton("See it on Solscan", Modifier.fillMaxWidth(), Icons.Open) { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(solscan(x.tx!!, sp.net)))) }
+        else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GhostButton("Share link", Modifier.weight(1f)) { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link), "Share ${x.n} of ${sp.people}")) }
+            GhostButton("Copy", Modifier.weight(1f)) { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Solana Pay link", link)) }
         }
     }
 }

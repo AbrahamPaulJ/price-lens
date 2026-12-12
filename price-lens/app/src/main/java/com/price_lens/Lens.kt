@@ -1,72 +1,90 @@
 package com.price_lens
 
 import android.annotation.SuppressLint
+import android.graphics.Rect
+import android.util.Size
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
-import android.util.Size
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.concurrent.Executors
 
-/** Reads every price in a photo (shared from another app or picked from the gallery). The whole picture counts, not just the box. */
-fun readPhoto(context: android.content.Context, uri: android.net.Uri, done: (String?) -> Unit) {
-    val image = runCatching { InputImage.fromFilePath(context, uri) }.getOrElse { android.util.Log.w("PriceLens", "photo could not be opened: $it"); done(null); return }
-    val reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-    reader.process(image).addOnSuccessListener { android.util.Log.i("PriceLens", "photo text: ${it.text.replace('\n', '|').take(300)}"); done(it.text) }.addOnFailureListener { android.util.Log.w("PriceLens", "photo not read: $it"); done(null) }.addOnCompleteListener { reader.close() }
+private fun Rect.share(w: Int, h: Int) = Box(left.toFloat() / w, top.toFloat() / h, right.toFloat() / w, bottom.toFloat() / h)
+
+/** Reads a photo (shared from another app or picked from the gallery) for both prices and QR codes. The whole picture counts.
+ *  [done] gets the text (null when the photo could not be read) and every QR code's content. */
+fun readPhoto(context: android.content.Context, uri: android.net.Uri, done: (String?, List<String>) -> Unit) {
+    val image = runCatching { InputImage.fromFilePath(context, uri) }.getOrElse { android.util.Log.w("PriceLens", "photo could not be opened: $it"); done(null, emptyList()); return }
+    val reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS); val scanner = BarcodeScanning.getClient()
+    val text = reader.process(image); val codes = scanner.process(image)
+    Tasks.whenAllComplete(text, codes).addOnCompleteListener {
+        done(if (text.isSuccessful) text.result.text else null, if (codes.isSuccessful) codes.result.mapNotNull { it.rawValue } else emptyList())
+        reader.close(); scanner.close()
+    }
 }
 
-/** Only the lines in the aiming box, and big enough to be a price people would point at: small or stray text is where misreadings come from. */
-fun inBox(t: com.google.mlkit.vision.text.Text, w: Int, h: Int): String = t.textBlocks.flatMap { it.lines }.filter { l ->
-    val b = l.boundingBox ?: return@filter false
-    b.centerX() in (w * BOX_LEFT).toInt()..(w * (1 - BOX_LEFT)).toInt() && b.centerY() in (h * BOX_TOP).toInt()..(h * (1 - BOX_TOP)).toInt() && b.height() >= h * 0.008
-}.joinToString("\n") { it.text }
-/** The aiming box, as a share of the picture: drawn on screen with the same numbers. */
-const val BOX_LEFT = 0.12f; const val BOX_TOP = 0.30f
-
-/** The camera. In price mode it reads text twice a second; in code mode it looks for a QR code. Everything happens on the phone. */
+/** The camera. About twice a second one frame is read for text AND for QR codes, together, on the phone itself; [onFrame] gets
+ *  the lines and the codes with their places in the upright picture, and the picture's width over its height. */
 @SuppressLint("UnsafeOptInUsageError")
 @Composable
-fun Lens(codes: Boolean, onText: (String) -> Unit, onCode: (String) -> Unit, modifier: Modifier = Modifier) {
+fun Lens(torch: Boolean, onFrame: (List<TextLine>, List<Pair<String, Box?>>, Float) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current; val owner = LocalLifecycleOwner.current
-    val wantCodes = rememberUpdatedState(codes); val text = rememberUpdatedState(onText); val code = rememberUpdatedState(onCode)
-    val view = PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
+    val frameSeen = rememberUpdatedState(onFrame)
+    val view = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
+    var camera by remember { mutableStateOf<Camera?>(null) }
+    LaunchedEffect(camera, torch) { runCatching { camera?.cameraControl?.enableTorch(torch) } }
     DisposableEffect(owner) {
         val reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS); val scanner = BarcodeScanning.getClient()
         val worker = Executors.newSingleThreadExecutor(); var last = 0L
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
             val provider = future.get()
-            val preview = Preview.Builder().build().also { it.surfaceProvider = view.surfaceProvider }
+            // The picture on screen and the picture that is read have the same shape (4:3), so an outline lands on what it marks.
+            val shape = AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
+            val preview = Preview.Builder().setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(shape).build()).build().also { it.surfaceProvider = view.surfaceProvider }
             // A sharper picture than the default 640x480: small printed prices are only a few pixels tall at that size, and blur is where misreadings come from.
-            val sharp = ResolutionSelector.Builder().setResolutionStrategy(ResolutionStrategy(Size(1280, 960), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build()
+            val sharp = ResolutionSelector.Builder().setAspectRatioStrategy(shape).setResolutionStrategy(ResolutionStrategy(Size(1280, 960), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build()
             val analysis = ImageAnalysis.Builder().setResolutionSelector(sharp).setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
             analysis.setAnalyzer(worker) { frame ->
                 val media = frame.image
                 if (media == null || System.currentTimeMillis() - last < 450) { frame.close(); return@setAnalyzer }
                 last = System.currentTimeMillis()
                 val rot = frame.imageInfo.rotationDegrees; val image = InputImage.fromMediaImage(media, rot)
-                // Upright size of the frame, to know where the aiming box is.
+                // Upright size of the frame: the readers give places in the upright picture.
                 val w = if (rot % 180 == 0) frame.width else frame.height; val h = if (rot % 180 == 0) frame.height else frame.width
-                if (wantCodes.value) scanner.process(image).addOnSuccessListener { l -> l.firstNotNullOfOrNull { it.rawValue }?.let { code.value(it) } }.addOnCompleteListener { frame.close() }
-                else reader.process(image).addOnSuccessListener { t -> text.value(inBox(t, w, h)) }.addOnCompleteListener { frame.close() }
+                val text = reader.process(image); val codes = scanner.process(image)
+                Tasks.whenAllComplete(text, codes).addOnCompleteListener {
+                    val lines = if (text.isSuccessful) text.result.textBlocks.flatMap { it.lines }.mapNotNull { l -> l.boundingBox?.let { TextLine(l.text, it.share(w, h)) } } else emptyList()
+                    val found = if (codes.isSuccessful) codes.result.mapNotNull { c -> c.rawValue?.let { it to c.boundingBox?.share(w, h) } } else emptyList()
+                    frame.close()
+                    frameSeen.value(lines, found, w.toFloat() / h)
+                }
             }
             provider.unbindAll()
-            provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+            camera = runCatching { provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis) }.getOrNull()
         }, ContextCompat.getMainExecutor(context))
         onDispose { runCatching { future.get().unbindAll() }; reader.close(); scanner.close(); worker.shutdown() }
     }
