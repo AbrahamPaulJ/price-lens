@@ -78,7 +78,7 @@ for b, p in zip(script["beats"], plan):
 final = HERE / "price-lens-demo.mp4"
 if SKILL and (SKILL / "scripts" / "caption.py").exists():
     subprocess.run([sys.executable, str(SKILL / "scripts" / "caption.py"), str(WORK / "plain.mp4"), "--srt", str(HERE / "price-lens-demo.srt"),
-                    "--font", "Geist", "--fonts-dir", str(HERE / "fonts"), "--bold", "--size", "7.5", "--max-lines", "2", "--margin", "4",
+                    "--font", "Geist", "--fonts-dir", str(HERE / "fonts"), "--bold", "--size", "8", "--max-lines", "2", "--margin", "4",
                     "--karaoke", "--karaoke-style", "word", "--karaoke-timing", "energy", "--highlight-color", "7CF5C4", "--animate", "pop",
                     "--preset", "slow", "--quality", "22", "--overwrite", "-o", str(WORK / "captioned.mp4")], check=True)
     ff("-i", str(WORK / "captioned.mp4"), "-c", "copy", "-movflags", "+faststart", str(final))
