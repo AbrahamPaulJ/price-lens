@@ -1,5 +1,6 @@
 // The app's only server. It holds the CoinGecko key, so no key ever ships inside the APK.
 import { gift } from "./tap.ts";
+import { trendRoutes } from "./trend.ts";
 
 export type Get = (path: string) => Promise<any>;
 export const client = (key: string): Get => async (path) => {
@@ -15,10 +16,10 @@ export const client = (key: string): Get => async (path) => {
 export const DEFAULT = ["solana", "usd-coin", "seeker", "bitcoin", "ethereum", "bonk", "jupiter-exchange-solana"];
 /** National money CoinGecko prices coins in. */
 export const FIAT = ["usd", "aud", "eur", "gbp", "jpy", "inr", "cad", "chf", "cny", "hkd", "sgd", "nzd", "krw", "idr", "php", "thb", "myr", "vnd", "twd", "brl", "mxn", "ars", "clp", "zar", "ngn", "aed", "sar", "ils", "try", "pln", "czk", "huf", "dkk", "nok", "sek", "uah", "pkr", "bdt", "lkr", "kwd", "bhd", "gel", "mmk", "rub"];
-const ID = /^[a-z0-9-]{1,80}$/, ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+export const ID = /^[a-z0-9-]{1,80}$/, ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
-type Cache = { get(k: string): Promise<string | null>; put(k: string, v: string, seconds: number): Promise<void> };
-const kept = async <T>(cache: Cache, k: string, seconds: number, make: () => Promise<T>): Promise<T> => {
+export type Cache = { get(k: string): Promise<string | null>; put(k: string, v: string, seconds: number): Promise<void> };
+export const kept = async <T>(cache: Cache, k: string, seconds: number, make: () => Promise<T>): Promise<T> => {
   const v = await cache.get(k);
   if (v) return JSON.parse(v);
   const x = await make(); await cache.put(k, JSON.stringify(x), seconds); return x;
@@ -44,6 +45,9 @@ export async function token(get: Get, address: string) {
 export async function api(url: URL, get: Get, cache: Cache, tap?: string): Promise<Response> {
   const q = url.searchParams, send = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json; charset=utf-8" } });
   try {
+    // 7- and 30-day moves, a month of SOL, and pool money for small coins: trend.ts.
+    const more = await trendRoutes(url, get, cache);
+    if (more) return send(more.body, more.status);
     // Prices of coins in every national currency, a minute old at most.
     if (url.pathname === "/api/prices") {
       const ids = [...new Set([...DEFAULT, ...(q.get("ids") ?? "").split(",").filter((x) => ID.test(x))])].slice(0, 40).sort();
@@ -64,7 +68,7 @@ export async function api(url: URL, get: Get, cache: Cache, tap?: string): Promi
       const d = await kept(cache, "w:" + w, 120, () => get(`/onchain/wallets/${w}/balances?networks=solana&per_page=100`));
       const l: any[] = d.data?.attributes?.balances ?? [];
       return send(l.filter((b) => b.coingecko_coin_id && Number(b.value_usd) >= 1).sort((a, b) => b.value_usd - a.value_usd).slice(0, 12)
-        .map((b) => ({ id: b.coingecko_coin_id, symbol: b.symbol, name: b.name, amount: Number(b.balance), usd: Math.round(Number(b.value_usd) * 100) / 100 })));
+        .map((b) => ({ id: b.coingecko_coin_id, address: b.address ?? null, symbol: b.symbol, name: b.name, amount: Number(b.balance), usd: Math.round(Number(b.value_usd) * 100) / 100 })));
     }
     // A coin a payment code asks for, as CoinGecko sees it on Solana's main network: its name, decimals, CoinGecko coin and,
     // for a listed coin, the Solana address CoinGecko gives that coin. The app pays only when the code's address IS that address.
