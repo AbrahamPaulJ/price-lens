@@ -48,7 +48,10 @@ subprocess.run([sys.executable, str(HERE / "music.py")], check=True)
 # Voice and music: the music ducks whenever the voice speaks; loudness set for the web.
 mix = ("[0:a]asplit=2[voice][key];[1:a]volume=0.32[bed];[bed][key]sidechaincompress=threshold=0.015:ratio=10:attack=15:release=450[duck];"
        "[voice][duck]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]")
-ff("-i", str(WORK / "joined.mp4"), "-i", str(WORK / "music.wav"), "-filter_complex", mix, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", str(WORK / "plain.mp4"))
+# The picture shrinks to leave a band below it: captions go there, never over the picture (Abraham's rule).
+ff("-i", str(WORK / "joined.mp4"), "-i", str(WORK / "music.wav"), "-filter_complex", mix, "-map", "0:v", "-map", "[a]",
+   "-vf", f"scale=1584:891:flags=lanczos,pad=1920:1080:168:12:color={INK},fps=30,format=yuv420p",
+   "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-c:a", "aac", "-b:a", "160k", str(WORK / "plain.mp4"))
 
 
 def stamp(s):
@@ -76,7 +79,7 @@ for b, p in zip(script["beats"], plan):
 final = HERE / "price-lens-demo.mp4"
 if SKILL and (SKILL / "scripts" / "caption.py").exists():
     subprocess.run([sys.executable, str(SKILL / "scripts" / "caption.py"), str(WORK / "plain.mp4"), "--srt", str(HERE / "price-lens-demo.srt"),
-                    "--font", "Geist", "--fonts-dir", str(HERE / "fonts"), "--bold", "--size", "18", "--max-lines", "2", "--box", "--margin", "14",
+                    "--font", "Geist", "--fonts-dir", str(HERE / "fonts"), "--bold", "--size", "15", "--max-lines", "2", "--margin", "7",
                     "--karaoke", "--karaoke-style", "word", "--karaoke-timing", "energy", "--highlight-color", "7CF5C4", "--animate", "pop",
                     "--preset", "slow", "--quality", "22", "--overwrite", "-o", str(WORK / "captioned.mp4")], check=True)
     ff("-i", str(WORK / "captioned.mp4"), "-c", "copy", "-movflags", "+faststart", str(final))

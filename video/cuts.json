@@ -1,0 +1,14 @@
+{
+  "note": "Scenes cut from the Dec 12 2026 filming (research/session-2026-12-12/clips, git-ignored). Each scene joins parts of one take in order; only waiting is cut (the session's own tool delays, Solflare's backup reminder and rating popup, a notification shade and a volume panel the phone showed). Nothing inside a part is changed. Times in seconds of the raw take.",
+  "source": "../research/session-2026-12-12/clips",
+  "scenes": {
+    "real-pay":     [["real-sol-7", 6.5, 17.5]],
+    "real-approve": [["real-sol-7", 35.5, 42.5]],
+    "real-paid":    [["real-sol-7", 79.0, 83.5], ["real-sol-7", 95.0, 100.0]],
+    "usdc-check":   [["usdc-devnet", 6.5, 16.5]],
+    "usdc-pay":     [["usdc-devnet", 27.8, 30.0], ["usdc-devnet", 34.0, 36.0], ["usdc-devnet", 47.0, 49.0], ["usdc-devnet", 56.5, 60.3], ["usdc-devnet", 70.8, 73.8], ["usdc-devnet", 84.0, 87.0]],
+    "refuse-copy":  [["refusals", 6.5, 16.5]],
+    "refuse-bonk":  [["refusals", 28.0, 34.0]],
+    "refuse-usdc":  [["refusals", 49.0, 55.0], ["refusal-wrongnet", 5.5, 10.0]]
+  }
+}
