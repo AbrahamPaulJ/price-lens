@@ -1,7 +1,7 @@
 {
   "voice": "af_heart",
   "speed": 1.12,
-  "note": "One scene per beat. kind: card (a full-frame title, drawn by cards.py) or phone (a clip in work/clips/<id>.mp4: read, worth and connect filmed Dec 5 to 6 by record.py; the real-*, usdc-* and refuse-* scenes cut from the Dec 12 2026 filming by make_clips.py, see cuts.json). text is the caption, say what the voice is given where it needs help. captions: false where the card already shows the words. Figures must match the README and the chain.",
+  "note": "One scene per beat. kind: card (a full-frame title, drawn by cards.py) or phone (a clip in work/clips/<id>.mp4: read and worth filmed Dec 5 by record.py (connect dropped Dec 12: its clip showed the old whodumpit server address); the real-*, usdc-* and refuse-* scenes cut from the Dec 12 2026 filming by make_clips.py, see cuts.json). text is the caption, say what the voice is given where it needs help. captions: false where the card already shows the words. Figures must match the README and the chain.",
   "beats": [
     {
       "id": "hook",
@@ -32,13 +32,6 @@
       "seconds": 10,
       "text": "Tap a price. Six fifty is 0.078 SOL, or 4.28 USDC, at CoinGecko's live price in 44 currencies. SOL moved a lot today. USDC holds its value.",
       "say": "Tap a price. Six fifty is zero point zero seven eight sol, or four twenty eight in USD-C, at CoinGecko's live price, in forty four currencies. Sol moved a lot today. USD-C holds its value."
-    },
-    {
-      "id": "connect",
-      "kind": "phone",
-      "seconds": 8,
-      "text": "Connect a wallet with Seeker Connect. Devnet is the default, so anyone can try every step with Solana Mobile's test wallet.",
-      "say": "Connect a wallet with Seeker Connect. Dev-net is the default, so anyone can try every step with Solana Mobile's test wallet."
     },
     {
       "id": "real-pay",

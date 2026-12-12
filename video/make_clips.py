@@ -37,8 +37,8 @@ def code_card(key):
     path = OUT / f"code-{key}.png"; im.save(path); return path
 
 
-def box_shown(clip):
-    """Times (s) when the whole camera box is on screen and dark, from frames at 10 fps."""
+def box_shown(clip, dark=True):
+    """Times (s) when the whole camera box is on screen (and dark, unless dark=False), from frames at 10 fps."""
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(clip), "-vf", "fps=10,scale=540:1170", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                          capture_output=True, check=True).stdout
     frames = np.frombuffer(raw, np.uint8).reshape(-1, 1170, 540, 3).astype(int)
@@ -48,7 +48,9 @@ def box_shown(clip):
     bottom = mint(frames[:, y1 - 2, x0 + 20:x1 - 20])
     left, right = mint(frames[:, y0 + 50:y1 - 50, x0 + 2]), mint(frames[:, y0 + 50:y1 - 50, x1 - 2])
     inside = frames[:, y0 + 20:y1 - 20, x0 + 20:x1 - 20].mean(axis=(1, 2, 3))
-    on = (bottom > .9) & (left > .9) & (right > .9) & (inside < 40)
+    # Dark mode (Dec 12 clips): all three edges and a black box. Otherwise (Dec 5 clips, where the price chips cover the
+    # bottom edge): both sides only.
+    on = ((bottom > .9) & (inside < 40) | (not dark)) & (left > .9) & (right > .9)
     spans, start = [], None
     for i, v in enumerate(list(on) + [False]):
         if v and start is None: start = i
@@ -58,7 +60,68 @@ def box_shown(clip):
     return spans
 
 
-want = sys.argv[1:] or list(cuts["scenes"])
+
+def card_view():
+    """What the camera box shows in the Dec 5 scenes. Their prices were read from a shared photo of our test card (the photo
+    picker is cut), so the box shows that card, labelled so, a little larger than the box so it can drift slowly."""
+    w, h = BOX[2] - BOX[0] - 8 + 80, BOX[3] - BOX[1] - 8 + 80
+    im = Image.new("RGB", (w, h), (30, 32, 36)); d = ImageDraw.Draw(im)
+    card = Image.open(HERE.parent / "research" / "testcard.png").convert("RGB").crop((20, 30, 625, 550))
+    sw = w - 150; sh = int(card.height * sw / card.width)
+    x, y = (w - sw) // 2, (h - sh) // 2 - 40
+    im.paste(card.resize((sw, sh), Image.LANCZOS), (x, y))
+    d.text((w // 2, y + sh + 70), "read from a photo of our test card", font=font(32), fill=(185, 185, 185), anchor="mm")
+    path = OUT / "card-view.png"; im.save(path); return path
+
+
+def half_sheet(clip, cut=1160):
+    """Times when a half-height sheet sits below the camera box's top part (its top edge under y=cut) and dims the box: the
+    box's side edges show dimmed mint above the sheet, and the row just below `cut` is the light sheet."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(clip), "-vf", "fps=10", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                         capture_output=True, check=True).stdout
+    f = np.frombuffer(raw, np.uint8).reshape(-1, 2340, 1080, 3)  # uint8, sliced per test (a 64-bit copy would not fit in RAM)
+    side = f[:, 760:cut - 60, BOX[0] + 4].astype(int)
+    dim = ((side[..., 1] > 110) & (side[..., 1] < 170) & (side[..., 0] < 110)).mean(axis=1) > .9
+    sheet = f[:, cut + 20, 300:780].mean(axis=(1, 2)) > 150
+    above = np.array([fr[780:cut - 40, 300:780].mean() for fr in f]) < 30
+    on = dim & sheet & above
+    spans, start = [], None
+    for i, v in enumerate(list(on) + [False]):
+        if v and start is None: start = i
+        if not v and start is not None:
+            if i - start >= 3: spans.append((start / 10, i / 10))
+            start = None
+    return spans
+
+
+def testcard_scene(sid):
+    """Draws the test card into the empty camera box of a Dec 5 clip (kept as <id>.raw.mp4) while the box is on screen. The clip
+    is first held 6 s on its last frame, so a voice line longer than the clip still sees the card moving, not a frozen frame."""
+    raw = OUT / f"{sid}.raw.mp4"
+    if not raw.exists(): (OUT / f"{sid}.mp4").replace(raw)
+    held = OUT / f"{sid}.held.mp4"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(raw), "-vf", "fps=30,tpad=stop_mode=clone:stop_duration=6,format=yuv420p",
+                    "-c:v", "libx264", "-preset", "medium", "-crf", "16", str(held)], check=True)
+    spans = box_shown(held, dark=False)
+    if not spans: held.replace(OUT / f"{sid}.mp4"); return spans
+    bw, bh = BOX[2] - BOX[0] - 8, BOX[3] - BOX[1] - 8
+    when = "+".join(f"between(t,{a},{b})" for a, b in spans)
+    drift = f"crop={bw}:{bh}:x='40+30*sin(t*0.45)':y='40+24*sin(t*0.35+1)'"
+    half = half_sheet(held); cut = 1160 - BOX[1] - 4
+    halfwhen = "+".join(f"between(t,{a},{b})" for a, b in half) or "0"
+    # While a half sheet is up, only the box's top part shows, dimmed by the sheet's scrim: the card's top part, dimmed to match.
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(held), "-loop", "1", "-i", str(card_view()), "-filter_complex",
+                    f"[1:v]fps=30,{drift},format=yuv420p,split[m][h];[h]crop={bw}:{cut}:0:0,colorchannelmixer=rr=.7:gg=.7:bb=.7[hm];"
+                    f"[0:v][m]overlay={BOX[0] + 4}:{BOX[1] + 4}:shortest=1:enable='{when}'[a];"
+                    f"[a][hm]overlay={BOX[0] + 4}:{BOX[1] + 4}:shortest=1:enable='{halfwhen}',format=yuv420p[v]",
+                    "-map", "[v]", "-c:v", "libx264", "-preset", "medium", "-crf", "16", str(OUT / f"{sid}.mp4")], check=True)
+    held.unlink()
+    return spans + [("half",) + h for h in half]
+
+
+for sid in [a for a in sys.argv[1:] if a in cuts.get("testcard", [])] or ([] if sys.argv[1:] else cuts.get("testcard", [])):
+    print(f"{sid}: test card shown {testcard_scene(sid)}")
+want = [a for a in sys.argv[1:] if a in cuts["scenes"]] or ([] if sys.argv[1:] else list(cuts["scenes"]))
 for sid in want:
     parts = cuts["scenes"][sid]
     args, chains = [], []

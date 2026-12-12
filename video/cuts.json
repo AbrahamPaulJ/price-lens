@@ -102,5 +102,9 @@
     "refuse-copy": "C",
     "refuse-bonk": "D",
     "refuse-usdc": "E"
-  }
+  },
+  "testcard": [
+    "read",
+    "worth"
+  ]
 }
