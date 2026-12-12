@@ -47,7 +47,7 @@ fun PriceScreen(s: UiState, vm: MainViewModel, host: ComponentActivity, onSplit:
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             PriceTag {
-                Label(if (p.text.isNotEmpty()) "The camera read \"${p.text}\"" else "A price", TagDim)
+                Label(if (p.text.isNotEmpty()) "The camera read \"${p.text}\"" else "Your price", TagDim)
                 Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Num(money(p.amount, p.currency), 42.sp, OnTag, Modifier.weight(1f, fill = false).clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Correct the amount") { fixing = true })
                     Spacer(Modifier.width(10.dp))
@@ -56,15 +56,15 @@ fun PriceScreen(s: UiState, vm: MainViewModel, host: ComponentActivity, onSplit:
                     }
                 }
                 if (p.guessed && p.text.isNotEmpty()) Small("No money was printed with this price, so it was read as ${p.currency.uppercase()}, from your phone's region. Tap ${p.currency.uppercase()} to change it.", TagDown, Modifier.padding(top = 4.dp))
-                else Small("Tap the amount or the money to correct them.", TagDim, Modifier.padding(top = 4.dp))
+                else Small("Wrong? Tap the amount or ${p.currency.uppercase()} to fix it.", TagDim, Modifier.padding(top = 4.dp))
                 // Spend or hold, over a month: what this price cost in SOL at the start of CoinGecko's 30-day chart against today (CoinGecko's daily SOL price).
                 s.trend?.takeIf { it.currency == p.currency }?.let { t -> Trends.month(p.amount, t.solMonth, vm.price("solana", p.currency))?.let { (at, then, now) ->
                     Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Small("On ${day(at)} this cost ${coins(then)} SOL; today ${coins(now)} SOL", OnTag, Modifier.weight(1f)); Spacer(Modifier.width(8.dp))
+                        Small("${day(at)}: ${coins(then)} SOL · today: ${coins(now)} SOL", OnTag, Modifier.weight(1f)); Spacer(Modifier.width(8.dp))
                         Sparkline(t.solMonth.map { p.amount / it.second }, TagDim)
                     }
                 } }
-                watched?.let { w -> Watches.change(w, vm.price("solana", w.currency))?.let { Small("Watching since ${day(w.at)}: ${Watches.words(it)} for you in SOL", if (it <= -0.5) TagUp else if (it >= 0.5) TagDown else TagDim, Modifier.padding(top = 6.dp)) } }
+                watched?.let { w -> Watches.change(w, vm.price("solana", w.currency))?.let { Small("Watching since ${day(w.at)}. In SOL it ${Watches.words(it).let { x -> if (x == "the same") "costs the same as then" else "is $x than then" }}.", if (it <= -0.5) TagUp else if (it >= 0.5) TagDown else TagDim, Modifier.padding(top = 6.dp)) } }
             }
             val moves = s.trend?.takeIf { it.currency == p.currency }?.coins.orEmpty()
             val heldIds = s.held.map { it.id }.toSet()
@@ -108,26 +108,31 @@ fun PriceScreen(s: UiState, vm: MainViewModel, host: ComponentActivity, onSplit:
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 GhostButton("Split", Modifier.weight(1f), Icons.People, onClick = onSplit)
                 GhostButton("Get paid", Modifier.weight(1f), Icons.Code) { if (s.address == null) vm.connect(host) else vm.showMine(true) }
-                GhostButton(".skr name", Modifier.weight(1f)) { naming = true }
+                GhostButton("Pay .skr", Modifier.weight(1f)) { naming = true }
             }
         }
     }
     if (adding) AddCoin({ adding = false }) { vm.addCoin(it); adding = false }
     if (naming) NameIt({ naming = false }) { vm.payName(it); naming = false }
     if (fixing) TypeSheet(p.currency, TypeFor.Price, { fixing = false }) { vm.fixPicked(amount = it); fixing = false }
-    if (changing) MoneySheet(s, "Which money is this price in?", { changing = false }) { vm.fixPicked(currency = it); changing = false }
-    if (watching) WatchSheet(s, p, { watching = false }) { name -> if (vm.watch(name)) watching = false }
+    if (changing) MoneySheet(s, "Which currency is this price in?", { changing = false }) { vm.fixPicked(currency = it); changing = false }
+    if (watching) WatchSheet(s, p, { vm.setAlerts(it) }, { watching = false }) { name -> if (vm.watch(name)) watching = false }
 }
 
 /** Naming a price to watch. Says exactly what is kept and what the user will be told. */
 @Composable
-fun WatchSheet(s: UiState, p: Seen, close: () -> Unit, done: (String) -> Unit) {
-    var t by remember { mutableStateOf("") }
+fun WatchSheet(s: UiState, p: Seen, alerts: (Boolean) -> Unit, close: () -> Unit, done: (String) -> Unit) {
+    var t by remember { mutableStateOf("") }; val context = LocalContext.current
+    val notify = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> alerts(ok) }
     val sol = s.price("solana", p.currency)?.let { p.amount / it }
     Sheet(close) {
         Num("Watch ${money(p.amount, p.currency)}", 22.sp)
         Small("Price Lens keeps what this costs in SOL today" + (sol?.let { " (${coins(it)} SOL at CoinGecko's price)" } ?: "") + " and shows you, on Home, whether it has become cheaper or dearer for someone holding SOL." +
-            if (s.alerts) " You get an alert when it moves 5%." else " Turn alerts on in Settings to be told when it moves 5%.")
+            " It compares SOL's price on two days; it does not know what the shop charges today.")
+        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Bold("Also alert me"); Small("when it moves 5% (checked about every 15 minutes)") }
+            androidx.compose.material3.Switch(s.alerts, { on -> if (on && android.os.Build.VERSION.SDK_INT >= 33 && !Alerts.allowed(context)) notify.launch(android.Manifest.permission.POST_NOTIFICATIONS) else alerts(on) }, colors = switchColors())
+        }
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(t, { t = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("What is it? (so you know it later)") }, placeholder = { Text("Flight to Tokyo") },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { done(t) }))
@@ -161,7 +166,7 @@ fun AddCoin(close: () -> Unit, done: (String) -> Unit) {
         Small("Any coin CoinGecko lists. It is shown with every price from now on.")
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(t, { t = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Name or symbol") }, placeholder = { Text("bonk") })
-        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (x in listOf("bonk", "jupiter", "bitcoin")) Chip(x) { t = x } }
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (x in listOf("Bonk", "Jupiter", "Bitcoin")) Chip(x) { t = x } }
         found.take(6).forEachIndexed { i, f -> ListRow("${f.symbol.uppercase()}  ${f.name}", first = i == 0, onClick = { done(f.id) }) }
     }
 }
@@ -184,7 +189,7 @@ fun GetPaidScreen(s: UiState, vm: MainViewModel) {
                 Num("${coins(sol)} SOL", 32.sp, OnTag, Modifier.align(Alignment.CenterHorizontally))
                 Small("${money(p.amount, p.currency)} at CoinGecko's price now${if (s.mainnet) "" else " · devnet, play money"}", TagDim, Modifier.align(Alignment.CenterHorizontally), align = TextAlign.Center)
             }
-            if (to != null) Small("Any Solana wallet can scan it. It pays ${short(to)}${if (s.mainnet) "" else " on devnet"}. To have several people pay their share and be ticked off, use Split.")
+            if (to != null) Small("Any Solana wallet can scan it. It pays ${short(to)}${if (s.mainnet) "" else " on devnet"}. To have several people pay their share and see who has paid, use Split.")
         }
     }
 }

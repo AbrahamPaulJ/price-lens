@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
             @Suppress("DEPRECATION") (intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))?.let { u -> readPhoto(this, u) { text, codes -> vm?.sawPhoto(text, codes) } }
         }
         if (BuildConfig.DEBUG) intent?.getStringExtra("seed-wallet")?.let { vm?.seedWallet(it); intent.removeExtra("seed-wallet") }
-        if (BuildConfig.DEBUG) intent?.getStringExtra("seed-tx")?.let { vm?.seedPaid(it, intent.getStringExtra("seed-net") == "mainnet", intent.getStringExtra("seed-label"), intent.getFloatExtra("seed-money", 0f).toDouble(), intent.getStringExtra("seed-currency") ?: "usd"); intent.removeExtra("seed-tx") }
+        if (BuildConfig.DEBUG) intent?.getStringExtra("seed-tx")?.let { vm?.seedPaid(it, intent.getStringExtra("seed-net") == "mainnet", intent.getStringExtra("seed-label")?.replace('_', ' '), intent.getFloatExtra("seed-money", 0f).toDouble(), intent.getStringExtra("seed-currency") ?: "usd"); intent.removeExtra("seed-tx") }
         intent?.getStringExtra(Alerts.CURRENCY)?.let { c -> intent.getDoubleExtra(Alerts.AMOUNT, 0.0).takeIf { it > 0 }?.let { vm?.open(it, c) }; intent.removeExtra(Alerts.CURRENCY) }
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); link(intent) }
@@ -118,7 +118,7 @@ fun App(s: UiState, vm: MainViewModel, host: ComponentActivity) {
     } }
     if (splitting) SplitSetup(s, vm, host) { splitting = false }
     s.photo?.let { PhotoSheet(s, it, vm) }
-    if (choosing) MoneySheet(s, "Your money", { choosing = false }) { vm.setHome(it); choosing = false }
+    if (choosing) MoneySheet(s, "Your currency", { choosing = false }) { vm.setHome(it); choosing = false }
 }
 
 @Composable

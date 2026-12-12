@@ -41,7 +41,10 @@ import java.util.Currency
 import java.util.Date
 import java.util.Locale
 
-fun day(at: Long): String = SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "dMMM"), Locale.getDefault()).format(Date(at * 1000))
+/** "13 Dec" or "Dec 13", as the phone writes dates; "today" for today. The space does not break across lines. */
+fun day(at: Long): String { val zone = java.time.ZoneId.systemDefault()
+    return if (java.time.Instant.ofEpochSecond(at).atZone(zone).toLocalDate() == java.time.LocalDate.now(zone)) "today"
+    else SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "dMMM"), Locale.getDefault()).format(Date(at * 1000)).replace(' ', '\u00A0') }
 fun clock(at: Long): String = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(at * 1000))
 /** "today 9:12", "yesterday", "9 Dec". */
 fun whenWas(at: Long): String { val zone = java.time.ZoneId.systemDefault(); val days = java.time.temporal.ChronoUnit.DAYS.between(java.time.Instant.ofEpochSecond(at).atZone(zone).toLocalDate(), java.time.LocalDate.now(zone)).toInt(); return when { days <= 0 -> "today ${clock(at)}"; days == 1 -> "yesterday"; else -> day(at) } }
@@ -63,12 +66,11 @@ fun Home(s: UiState, vm: MainViewModel, host: ComponentActivity, onScan: () -> U
     val today = s.rates?.coins?.firstOrNull { it.id == "solana" }?.change?.get(s.home)
     Column(Modifier.fillMaxSize()) {
         TabHeader("Price Lens") {
-            NetBadge(s.mainnet); Spacer(Modifier.weight(1f))
-            if (s.address == null) Chip("Connect wallet", bg = Mint, fg = Ink, line = null) { vm.connect(host) }
-            else Chip(s.me?.name ?: short(s.address), icon = Icons.Wallet, onClick = onSettings)
+            NetBadge(s.mainnet, long = s.address == null); Spacer(Modifier.weight(1f))
+            if (s.address != null) Chip(s.me?.name ?: short(s.address), icon = Icons.Wallet, onClick = onSettings)
             Box(Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Settings", onClick = onSettings), contentAlignment = Alignment.Center) { Ic(Icons.Gear) }
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 36.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 56.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             s.message?.let { Notice(it) { vm.clearMessage() } }
             // The tag: your wallet in your own money, or one SOL's price before a wallet is connected.
             PriceTag {
@@ -77,10 +79,11 @@ fun Home(s: UiState, vm: MainViewModel, host: ComponentActivity, onScan: () -> U
                     // On devnet the SOL is play money, so it is valued at SOL's real price and said to be test SOL; the coins CoinGecko sees are the main network's and count only there.
                     val coins = if (s.mainnet) s.held.filter { it.id != "solana" } else emptyList()
                     val rest = coins.sumOf { h -> s.price(h.id, s.home)?.let { h.amount * it } ?: (s.price(Tokens.USDC_ID, s.home)?.let { h.usd * it } ?: 0.0) }
-                    Label(if (s.mainnet) "Your wallet, in your money" else "Your test wallet · play money", TagDim)
-                    Num(money(balance * sol + rest, s.home), 42.sp, OnTag, Modifier.padding(top = 4.dp))
+                    Label(if (s.mainnet) "Your wallet, in your currency" else "Your test wallet · play money", TagDim)
+                    // Play money is not given a big price: the test SOL is the headline, and what that much real SOL would cost is the small print.
+                    Num(if (s.mainnet) money(balance * sol + rest, s.home) else "${coins(balance)} test SOL", if (s.mainnet) 42.sp else 34.sp, OnTag, Modifier.padding(top = 4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Small("${coins(balance)} ${if (s.mainnet) "SOL" else "devnet SOL"}" + if (coins.isNotEmpty()) " · ${coins.size} more ${if (coins.size == 1) "coin" else "coins"}" else "", TagDim, Modifier.weight(1f), maxLines = 1)
+                        Small(if (s.mainnet) "${coins(balance)} SOL" + (if (coins.isNotEmpty()) " · ${coins.size} more ${if (coins.size == 1) "coin" else "coins"}" else "") else "worth nothing; real SOL: ${money(balance * sol, s.home)}", TagDim, Modifier.weight(1f), maxLines = 1)
                         today?.let { Change(it, " today", onTag = true) }; Spacer(Modifier.width(8.dp))
                         move?.spark?.let { Sparkline(it, if (s.home == "usd") (if ((it.lastOrNull() ?: 0.0) >= (it.firstOrNull() ?: 0.0)) TagUp else TagDown) else TagDim) }
                     }
@@ -137,6 +140,10 @@ fun Home(s: UiState, vm: MainViewModel, host: ComponentActivity, onScan: () -> U
     }
 }
 
+/** A switch whose off state can be seen on a dark card. */
+@Composable
+fun switchColors() = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Mint, checkedThumbColor = Ink, uncheckedTrackColor = Raised, uncheckedThumbColor = Dim, uncheckedBorderColor = Dim)
+
 @Composable
 fun Quick(text: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) =
     Column(modifier.clip(RoundedCornerShape(14.dp)).background(CardBg).border(1.dp, Line, RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick).padding(vertical = 11.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -165,7 +172,7 @@ fun SplitCard(sp: Split, onClick: () -> Unit) = Panel(onClick = onClick) {
 @Composable
 fun WatchRow(w: Watch, s: UiState, first: Boolean, onClick: () -> Unit) {
     val p = s.price("solana", w.currency); val pct = Watches.change(w, p); val now = Watches.solNow(w, p)
-    ListRow(w.name, "${money(w.amount, w.currency)} = ${now?.let { coins(it) } ?: "…"} SOL · was ${coins(w.solThen)} on ${day(w.at)}", { Mark(runCatching { Currency.getInstance(w.currency.uppercase()).symbol }.getOrDefault(w.currency.uppercase())) }, first, onClick) {
+    ListRow(w.name, "${money(w.amount, w.currency)} = ${now?.let { coins(it) } ?: "…"} SOL · was ${coins(w.solThen)} ${day(w.at).let { if (it == "today") "earlier today" else "on $it" }}", { Mark(runCatching { Currency.getInstance(w.currency.uppercase()).symbol }.getOrDefault(w.currency.uppercase())) }, first, onClick) {
         if (pct != null) Text(Watches.words(pct), color = if (pct <= -0.5) Up else if (pct >= 0.5) Down else Dim, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
     }
 }
@@ -174,7 +181,7 @@ fun WatchRow(w: Watch, s: UiState, first: Boolean, onClick: () -> Unit) {
 fun PaidRow(p: Paid, s: UiState, first: Boolean, onClick: () -> Unit) {
     // A real payment, then and now: what the coin that was paid is worth today, at CoinGecko's price.
     val id = if (p.coin == "SOL") "solana" else Tokens.USDC_ID
-    val today = if (p.net == "mainnet") s.price(id, p.currency)?.let { " · that ${p.coin} is ${money(p.amount * it, p.currency)} today" } ?: "" else ""
+    val today = if (p.net == "mainnet") s.price(id, p.currency)?.let { " · worth ${money(p.amount * it, p.currency)} now" } ?: "" else ""
     ListRow(p.label ?: short(p.to), "Paid · ${whenWas(p.at)}" + (if (p.net == "devnet") " · devnet" else " · real money") + today, { Mark(icon = Icons.Ok, color = if (p.net == "mainnet") Real else Mint) }, first, onClick) {
         Column(horizontalAlignment = Alignment.End) { Num(money(p.money, p.currency), 14.sp); Small("${coins(p.amount)} ${p.coin}", maxLines = 1) }
     }
@@ -201,11 +208,11 @@ fun Welcome(s: UiState, onMoney: () -> Unit, start: () -> Unit) {
         Num("See any price in crypto. Then pay it.", 30.sp, maxLines = 3)
         Spacer(Modifier.height(18.dp))
         for ((icon, title, text) in listOf(Triple(Icons.Scan, "Point the camera", "at a price tag, a menu or a Solana Pay code. It is read on your phone; nothing is uploaded."),
-            Triple(Icons.People, "Pay, split or get paid", "in SOL or USDC, at CoinGecko's live price."), Triple(Icons.Bell, "Watch a price", "and hear when it gets cheaper in your coin."))) {
+            Triple(Icons.People, "Pay, split or get paid", "in SOL or USDC, at CoinGecko's live price."), Triple(Icons.Bell, "Watch a price", "Save it and see whether it gets cheaper in SOL. Turn alerts on to be told."))) {
             Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { Mark(icon = icon); Spacer(Modifier.width(12.dp)); Column { Bold(title, size = 15.sp); Small(text) } }
         }
         Spacer(Modifier.weight(1f)); Spacer(Modifier.height(18.dp))
-        Panel(onClick = onMoney, pad = 12.dp) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Label("Your money"); Bold("${moneyName(s.home)} (${s.home.uppercase()})") }; Small("Change") } }
+        Panel(onClick = onMoney, pad = 12.dp) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Label("Your currency"); Bold("${moneyName(s.home)} (${s.home.uppercase()})") }; Small("Change") } }
         Spacer(Modifier.height(12.dp))
         MainButton("Start", onClick = start)
         Small("Starts on devnet: play money, nothing real is spent.", modifier = Modifier.fillMaxWidth().padding(top = 10.dp), align = TextAlign.Center)
@@ -225,10 +232,10 @@ fun ActivityScreen(s: UiState, vm: MainViewModel) {
                     // Real money and play money are added up apart.
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for ((net, name) in listOf("mainnet" to "Real money", "devnet" to "Devnet (play money)")) { val l = s.history.filter { it.net == net }
-                            Panel(Modifier.weight(1f), pad = 12.dp) { Small(name); Num(if (l.isEmpty()) "none" else l.groupBy { it.currency }.entries.joinToString(" + ") { (c, x) -> money(x.sumOf { it.money }, c) }, 16.sp); Small("${l.size} ${if (l.size == 1) "payment" else "payments"}") } }
+                            Panel(Modifier.weight(1f), pad = 12.dp) { Small(name); Num(if (l.isEmpty()) "none yet" else l.groupBy { it.currency }.entries.joinToString(" + ") { (c, x) -> money(x.sumOf { it.money }, c) }, 16.sp); if (l.isNotEmpty()) Small("${l.size} ${if (l.size == 1) "payment" else "payments"}") } }
                     }
                     Panel(pad = 0.dp) { Column(Modifier.padding(horizontal = 14.dp)) { s.history.take(40).forEachIndexed { i, p -> PaidRow(p, s, i == 0) { vm.receipt(p) } } } }
-                    Small("In your money, at the price when you paid. Tap a payment for its receipt, checked on Solana.")
+                    Small("In your currency, at the price when you paid. Tap a payment for its receipt, checked on Solana.")
                 }
                 1 -> if (s.looked.isEmpty()) Empty(Icons.Scan, "Nothing looked at yet", "Every price you scan, type or pick from a photo is kept here, with what it cost in SOL then and now.")
                     else Panel(pad = 0.dp) { Column(Modifier.padding(horizontal = 14.dp)) { s.looked.forEachIndexed { i, x -> LookedRow(x, s, i == 0) { vm.open(x.amount, x.currency) } } } }
@@ -264,9 +271,9 @@ fun SettingsScreen(s: UiState, vm: MainViewModel, host: ComponentActivity, onMon
                 else Column(Modifier.weight(1f)) { Bold((s.me?.name ?: short(s.address)) + (s.me?.genesis?.let { " · Seeker #$it" } ?: "")); Small((s.solBalance?.let { "${coins(it / 1e9)} ${if (s.mainnet) "SOL" else "devnet SOL"}" } ?: "…") + " · " + if (s.mainnet) "main network" else "devnet") }
                 Small(if (s.address == null) "Connect" else "Disconnect", if (s.address == null) Mint else Dim)
             } }
-            Label("Money", modifier = Modifier.padding(top = 6.dp))
+            Label("Currency and coins", modifier = Modifier.padding(top = 6.dp))
             Panel(pad = 0.dp) { Column(Modifier.padding(horizontal = 14.dp)) {
-                ListRow("Your money", "A price with no symbol is read as this", first = true, onClick = onMoney) { Bold(s.home.uppercase()); Ic(Icons.Chevron, Dim, 16.dp) }
+                ListRow("Your currency", "A price with no symbol is read as this", first = true, onClick = onMoney) { Bold(s.home.uppercase()); Ic(Icons.Chevron, Dim, 16.dp) }
                 ListRow("Coins shown", "SOL, USDC, SKR and what your wallet holds, plus any you add", onClick = { adding = true }) { Small("Add", Mint) }
             } }
             Label("Network", modifier = Modifier.padding(top = 6.dp))
@@ -278,7 +285,7 @@ fun SettingsScreen(s: UiState, vm: MainViewModel, host: ComponentActivity, onMon
             Label("Alerts", modifier = Modifier.padding(top = 6.dp))
             Panel { Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Bold("Tell me when a watched price moves 5%"); Small("Checked about every 15 minutes; Android may wait longer to save battery.") }
-                Switch(s.alerts, { on -> if (on && Build.VERSION.SDK_INT >= 33 && !Alerts.allowed(context)) notify.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.setAlerts(on) })
+                Switch(s.alerts, { on -> if (on && Build.VERSION.SDK_INT >= 33 && !Alerts.allowed(context)) notify.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.setAlerts(on) }, colors = switchColors())
             } }
             Label("About", modifier = Modifier.padding(top = 6.dp))
             Panel(pad = 0.dp) { Column(Modifier.padding(horizontal = 14.dp)) {

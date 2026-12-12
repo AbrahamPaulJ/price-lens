@@ -65,8 +65,11 @@ fun rate(price: Double, currency: String): String = if (price <= 0 || price >= 0
 /** Enough digits to be useful: 0.0741 SOL, 4.28 USDC, 554 SKR, 3,690,000 BONK. */
 fun coins(x: Double): String {
     if (x == 0.0) return "0"
-    val digits = (3 - log10(abs(x)).toInt()).coerceIn(0, 8)
-    return NumberFormat.getNumberInstance().apply { maximumFractionDigits = digits; minimumFractionDigits = 0 }.format(x)
+    // One rule on every screen, so two amounts side by side can be compared: 100 and over, whole numbers; 1 to 100, two decimals
+    // (24.90 USDC); under 1, three digits that mean something, never fewer than three decimals (0.430 beside 0.429).
+    val a = abs(x)
+    val (min, max) = when { a >= 100 -> 0 to 0; a >= 1 -> 2 to 2; else -> 3 to (2 - kotlin.math.floor(log10(a)).toInt()).coerceIn(3, 9) }
+    return NumberFormat.getNumberInstance().apply { maximumFractionDigits = max; minimumFractionDigits = min }.format(x)
 }
 
 fun short(address: String) = "${address.take(4)}…${address.takeLast(4)}"
@@ -95,7 +98,7 @@ object Icons {
     val Photo by lazy { icon("M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 16l5-5 4 4 3-3 6 6M9 9h.01") }
     val Code by lazy { icon("M5 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM15 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM5 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM14 14h2v2M20 14v6h-4M14 20h.01") }
     val People by lazy { icon("M11 8a3 3 0 1 1-6 0a3 3 0 0 1 6 0zM19.5 9a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0zM2.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M14.5 14.3c.8-.4 1.6-.6 2.5-.6 2.3 0 4 1.600 4.500 4.300") }
-    val Gear by lazy { icon("M15 12a3 3 0 1 1-6 0a3 3 0 0 1 6 0zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8") }
+    val Gear by lazy { icon("M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0a2 2 0 0 0-4 0zM7 17a2 2 0 1 0 4 0a2 2 0 0 0-4 0z") }
     val Close by lazy { icon("M6 6l12 12M18 6L6 18") }
     val Back by lazy { icon("M15 5l-7 7 7 7") }
     val Ok by lazy { icon("M5 12.5l4.5 4.5L19 7.5") }

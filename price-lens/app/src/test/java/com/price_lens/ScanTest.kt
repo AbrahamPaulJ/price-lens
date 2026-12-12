@@ -10,7 +10,7 @@ class ScanTest {
 
     @Test fun aPaymentCodeIsAnAsk() {
         val c = Scans.code("solana:$shop?amount=0.02&label=Corner%20Cafe")
-        assertNotNull(c.ask); assertEquals("Corner Cafe", Scans.who(c.ask!!)); assertEquals("0.02 SOL", Scans.asks(c.ask!!))
+        assertNotNull(c.ask); assertEquals("Corner Cafe", Scans.who(c.ask!!)); assertEquals("0.020 SOL", Scans.asks(c.ask!!))
     }
     @Test fun aUsdcCodeNamesUsdcOnlyForTheKnownCoins() {
         assertEquals("1.5 USDC", Scans.asks(Scans.code("solana:$shop?amount=1.5&spl-token=${Tokens.USDC}").ask!!))

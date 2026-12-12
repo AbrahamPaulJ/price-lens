@@ -81,7 +81,7 @@ fun ScanScreen(s: UiState, vm: MainViewModel, onClose: () -> Unit, onType: () ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 RoundGlass(Icons.Close, if (paying != null) "Back to the price" else "Close the camera", onClick = onClose)
                 Spacer(Modifier.weight(1f))
-                Chip(s.home.uppercase(), Modifier.height(48.dp), bg = Glass, line = GlassLine, onClick = onMoney)
+                Chip("${s.home.uppercase()} ▾", Modifier.height(48.dp), bg = Glass, line = GlassLine, onClick = onMoney)
                 if (allowed) RoundGlass(Icons.Torch, if (torch) "Turn the light off" else "Turn the light on", torch) { torch = !torch }
             }
             Spacer(Modifier.weight(1f))

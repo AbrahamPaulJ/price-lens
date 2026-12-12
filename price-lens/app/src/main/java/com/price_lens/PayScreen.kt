@@ -34,7 +34,8 @@ import java.util.Date
 private fun Check(state: Boolean?, title: String, sub: String?, first: Boolean = false, quiet: Boolean = false) =
     Row(Modifier.fillMaxWidth().drawBehind { if (!first) drawLine(Line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }.padding(vertical = 10.dp)) {
         Box(Modifier.padding(top = 1.dp).size(20.dp), contentAlignment = Alignment.Center) {
-            when (state) { null -> CircularProgressIndicator(Modifier.size(15.dp), color = Dim, strokeWidth = 2.dp); true -> Ic(Icons.Ok, if (quiet) Dim else Up, 19.dp); else -> Ic(Icons.Close, Real, 19.dp) }
+            // A tick means "checked and fine". A line that only tells you something gets a dot, not a tick.
+            when { state == null -> CircularProgressIndicator(Modifier.size(15.dp), color = Dim, strokeWidth = 2.dp); state && quiet -> Box(Modifier.size(7.dp).clip(CircleShape).background(Dim)); state -> Ic(Icons.Ok, Up, 19.dp); else -> Ic(Icons.Close, Real, 19.dp) }
         }
         Spacer(Modifier.width(10.dp))
         Column { Bold(title, if (state == false) Real else Paper, maxLines = 3); if (sub != null) Small(sub) }
@@ -81,8 +82,8 @@ fun PayScreen(s: UiState, vm: MainViewModel, host: ComponentActivity) {
                 if (a.token != null) { Check(coin?.ok, when { coin == null -> "Checking the coin (${Tokens.short(a.token)})"; coin.ok -> "The coin is the real one"; else -> "This coin is refused" }, coin?.say, first); first = false }
                 s.payee.let { p -> val who = p?.name ?: short(a.to)
                     // Who you're paying: a Seeker Genesis Token means a real Seeker phone stands behind the address.
-                    if (p?.genesis != null) Check(true, "To $who, a real Seeker owner", "Holds Seeker Genesis Token #${p.genesis}", first)
-                    else Check(true, "To $who", if (p == null) "Looking for a Seeker Genesis Token…" else "No Seeker Genesis Token on this address", first, quiet = true); first = false }
+                    if (p?.genesis != null) Check(true, "To $who, a Seeker phone owner", "Holds Seeker Genesis Token #${p.genesis}, which only a Seeker phone can", first)
+                    else Check(true, "To $who", if (p == null) "Checking whether a Seeker phone owner holds this address…" else "Not a Seeker phone owner's address (most shops are not)", first, quiet = true); first = false }
                 Small(a.to, modifier = Modifier.padding(start = 30.dp, bottom = 10.dp))
                 if (a.reference.isNotEmpty() || a.memo != null) Check(true, "The shop can find your payment", listOfNotNull(if (a.reference.isNotEmpty()) "Carries the shop's reference" else null, a.memo?.let { "note \"$it\"" }).joinToString(" · "))
                 Check(true, "Network fee: 0.000005 SOL", if (s.mainnet) "Your wallet may add a little for speed" else "Paid in devnet SOL: play money", quiet = true)
@@ -119,15 +120,16 @@ fun PaidScreen(d: Done, close: () -> Unit) {
             d.secs != null -> "Solana confirmed it in ${d.secs} s"
             !d.old -> "Solana hasn't confirmed it yet. Check it on Solscan before you leave."
             d.chain == null -> "Asking Solana about this payment…"
-            d.chain == "finalized" || d.chain == "confirmed" -> "Solana says: ${d.chain}. Checked just now, on ${if (p.net == "mainnet") "the main network" else "devnet"}."
+            d.chain == "finalized" -> "Solana has it as final: it cannot be reversed. Checked just now${if (p.net == "mainnet") "" else ", on devnet"}."
+            d.chain == "confirmed" -> "Solana has confirmed it. Checked just now${if (p.net == "mainnet") "" else ", on devnet"}."
             d.chain == "failed" -> "Solana says this payment failed."
             d.chain == "not found" -> if (p.net == "devnet") "Solana's devnet no longer has this payment (devnet is wiped from time to time)." else "Solana did not find this payment just now."
             else -> "Solana could not be reached just now. This is what the phone kept."
         }, modifier = Modifier.padding(top = 4.dp, bottom = 18.dp), align = TextAlign.Center)
         PriceTag(hole = false) {
             Row { Label(p.label ?: short(p.to), TagDim, Modifier.weight(1f)); Label(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(p.at * 1000)), TagDim) }
-            Num("${d.exact} ${p.coin}", 38.sp, OnTag, Modifier.padding(top = 8.dp))
-            Small("${money(p.money, p.currency)} at CoinGecko's price${if (d.old) " then" else ""} · ${if (p.net == "devnet") "devnet, play money" else "real money"}", TagDim)
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Bottom) { Num(money(p.money, p.currency), 38.sp, OnTag, Modifier.weight(1f)); Num("${d.exact} ${p.coin}", 17.sp, OnTag, Modifier.padding(bottom = 6.dp)) }
+            Small("at CoinGecko's price${if (d.old) " then" else ""} · ${if (p.net == "devnet") "devnet, play money" else "real money"}", TagDim)
             Box(Modifier.padding(vertical = 12.dp).fillMaxWidth().height(2.dp).drawBehind { drawLine(OnTag.copy(alpha = .2f), Offset(0f, 0f), Offset(size.width, 0f), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx()))) })
             for ((k, v) in listOf("To" to short(p.to), "Network fee" to d.fee, "Transaction" to "${p.tx.take(8)}…${p.tx.takeLast(4)}"))
                 Row(Modifier.padding(vertical = 2.dp)) { Small(k, TagDim, Modifier.weight(1f)); Text(v, color = OnTag, fontSize = 12.5.sp, fontWeight = FontWeight.Bold) }
