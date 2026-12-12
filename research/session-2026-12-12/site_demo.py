@@ -5,7 +5,7 @@ import pathlib, time
 from playwright.sync_api import sync_playwright
 
 HERE = pathlib.Path(__file__).resolve().parent
-OUT = HERE / "clips" / "site2"; OUT.mkdir(parents=True, exist_ok=True)
+OUT = HERE / "clips" / "site3"; OUT.mkdir(parents=True, exist_ok=True)
 for f in OUT.glob("*.png"): f.unlink()
 with sync_playwright() as p:
     b = p.chromium.launch()
