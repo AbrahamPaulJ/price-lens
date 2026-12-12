@@ -108,7 +108,7 @@ export function page(reference: string): string {
 @media (prefers-color-scheme:dark){:root{--bg:#121216;--card:#1c1c22;--ink:#eeeef2;--soft:#a3a3ad;--line:#2e2e36;--accent:#a996ff;--ok:#5fd08e;--okbg:#16301f}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:940px;margin:0 auto;padding:28px 18px 48px}
+main{max-width:1280px;margin:0 auto;padding:28px 24px 48px}
 h1{font-size:2rem;margin:0 0 6px;letter-spacing:-.01em}
 h2{font-size:1.3rem;margin:0 0 4px}
 p{margin:0 0 10px}
