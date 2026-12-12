@@ -204,12 +204,13 @@ fun Worth(s: UiState, vm: MainViewModel, host: ComponentActivity) {
                     else if (moved >= 8) Text("Moved ${"%.0f".format(moved)}% today: this amount may be worth more or less tomorrow", color = Color(0xFFB4441C), fontSize = 13.sp)
                     // A week and a month, from CoinGecko, in the money of the price.
                     val mv = moves[c.id]
+                    val usdLine = p.currency.equals("usd", ignoreCase = true)
                     listOfNotNull(mv?.change7d?.let { "7 days ${Trends.pct(it)}" }, mv?.change30d?.let { "30 days ${Trends.pct(it)}" }).takeIf { it.isNotEmpty() }
-                        ?.let { Text(it.joinToString(" · "), color = Ink.copy(alpha = .5f), fontSize = 12.sp) }
+                        ?.let { Text(it.joinToString(" · ") + if (usdLine || mv?.spark.isNullOrEmpty()) "" else " · line in US$", color = Ink.copy(alpha = .5f), fontSize = 12.sp) }
                     // A small coin the wallet holds: how much money its top pool holds, so selling a lot of it is not a surprise.
                     s.depth[c.id]?.line()?.let { Text(it, color = Ink.copy(alpha = .5f), fontSize = 12.sp) }
                 }
-                moves[c.id]?.let { mv -> Spacer(Modifier.width(8.dp)); Sparkline(mv.spark, if ((mv.spark.lastOrNull() ?: 0.0) >= (mv.spark.firstOrNull() ?: 0.0)) Up else Real) } // CoinGecko draws it in US dollars, so its own ends set the colour
+                moves[c.id]?.let { mv -> Spacer(Modifier.width(8.dp)); Sparkline(mv.spark, if (!p.currency.equals("usd", ignoreCase = true)) Ink.copy(alpha = .45f) else if ((mv.spark.lastOrNull() ?: 0.0) >= (mv.spark.firstOrNull() ?: 0.0)) Up else Real) } // CoinGecko draws it in US dollars: coloured up or down only when the price is in US dollars too, grey otherwise
             }
         }
         TextButton(onClick = { adding = true }) { Text("Add a coin", color = Ink) }

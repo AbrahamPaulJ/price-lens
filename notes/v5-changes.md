@@ -56,7 +56,7 @@ that shows a Solana Pay code"; "CoinGecko is used only for prices and identity")
 
 - **App: 37 unit tests pass** (24 before + 13 new: SplitTest 9, TrendTest 4), 3.9 s of test time by the JUnit reports
   (first run 6.3 s). Full `testDebugUnitTest assembleRelease`: 10 min 10 s on the first build, 6 min 54 s on the rebuild.
-- **Server: 11 tests pass** (5 before + 6 new in `test/trend.test.ts`), about 0.45 s (`npm test`).
+- **Server: 17 tests pass** after the site merge (5 before, 6 shop, 6 trend), 0.61 s (`npm test`, Dec 12).
   `npm ci` fails: the server has no `package-lock.json` (and no dependencies), so only `npm test` was run.
 - Split tests use two REAL transactions recorded from Solana on Dec 12 2026 (`price-lens/app/src/test/resources/rpc/`: the
   0.0035 SOL mainnet payment and the 1.5 devnet USDC payment from the README) for paid / too little / wrong payee / failed /
@@ -70,9 +70,7 @@ that shows a Solana Pay code"; "CoinGecko is used only for prices and identity")
 
 - None of the new screens has been seen on a phone: layout, the pager, the QR scan by a real wallet, share/copy.
 - The polling against live devnet/mainnet RPC (only recorded transactions were checked).
-- The new server routes against live CoinGecko (only the probe that shaped the fixtures); the server is NOT deployed, so the
-  release APK talks to the live server that has no `/api/trend` or `/api/depth` yet: until it is deployed the new "is worth"
-  lines simply don't appear (the calls fail quietly), and pool lines need the `address` field the live `/api/wallet` lacks.
+- Server deployed Dec 12 (version be0d0e0f, then the privacy fixes); `/api/trend` and `/api/depth` checked live. Split tested on the S25 Dec 12: a devnet friend wallet paid share 2 of 3 and the app ticked it off (tx K2xCqWcm...DA58cn).
 - Privacy page (worker.ts, owned by the other agent's change): it should add that the token addresses of a connected wallet's
   coins are sent to the server for the pool line, cached 10 minutes.
 

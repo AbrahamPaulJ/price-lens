@@ -28,11 +28,12 @@ export { cache };
 const PRIVACY = `Price Lens privacy
 
 The camera: prices are read on your phone. No picture or text from the camera leaves the phone.
-Prices: the app asks this server for coin prices. The server asks CoinGecko and keeps answers for a minute.
+Prices: the app asks this server for coin prices, and for the coins on screen (including your wallet's) how they moved over 7 and 30 days in your money. The server asks CoinGecko and keeps prices for a minute, moves for ten minutes and SOL's month for fifteen.
 Your wallet: if you connect one, the app sends its public address to this server to list the coins it holds (CoinGecko data), and to the tap to send test SOL. Addresses are kept in memory for at most an hour, to limit the tap. Nothing is stored or sold.
 Payments: your wallet signs them on your phone. The server never sees or holds your keys.
-Pools: for small coins your wallet holds, the app sends their token addresses (public coin addresses, not yours) to this server, which asks CoinGecko's onchain data how much money their main pool holds. Answers are kept for ten minutes.
+Pools: the app sends the token addresses of the coins your wallet holds (public coin addresses, not yours) to this server, which asks CoinGecko's onchain data for each coin's market cap and top pool; only small coins get a line. Answers are kept for ten minutes.
 USDC codes: when a payment code asks for a coin other than SOL, the app sends that coin's address (a public token address, not yours) to this server, which asks CoinGecko whether it is the USD Coin CoinGecko lists. Answers are kept for ten minutes.
 Networks: devnet is the default, and its payments, test SOL and test USDC are play money. Real SOL or real USDC is spent only if you turn on "Use real SOL" in the app, up to US$50 a payment, and your wallet shows each payment and asks you to approve it. The test SOL tap is devnet only.
+Solana: the app talks to Solana's public servers (api.devnet.solana.com, or api.mainnet-beta.solana.com for real money) directly: your wallet's public address for its balance and USDC account, the payments you send, and, while a split is open, each share's code reference every few seconds to see if it was paid. This server is not involved.
 Powered by Coingecko API: https://www.coingecko.com/en/api
 `;
