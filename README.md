@@ -89,7 +89,7 @@ The app never talks to CoinGecko directly: a small server holds the key, so no k
 
 ## Honest limits
 
-- Few shops show a Solana Pay code yet, so most weeks Price Lens is a price check, a way to be paid back and a way to split a bill. Split was tested on devnet with a test wallet as the friend.
+- Few shops show a Solana Pay code yet, so paying a shop is the rarest use; splitting a bill, being paid back and checking a price need no shop. Split was tested on devnet with a test wallet as the friend.
 - The SOL amount is CoinGecko's price, not an exchange quote; a code that names its own amount is paid that amount. The day, week and month lines say what moved, not what will.
 - Tested on a Galaxy S25 Ultra, not on a Seeker. Solflare and Fake Wallet sign and send; Phantom (email login, 26.45.0) never showed its approval sheet. Wallets see the app as its GitHub page (Solflare flagged the workers.dev address as a scam site), so Fake Wallet marks it unverified; our own domain would fix that.
 - Real payments are capped at US$50. USDC was paid on devnet only.
