@@ -202,4 +202,13 @@ class TokenPayTest {
         const val TX_SHOP = "8vXkGmVeH53U7wA5ESgCkk4Tn88fNm2nUU3Gd6sqDWUqa8Pr7WbpXcMNSTJ499FMrTizaht79z39Yzb8JvVAroPVR7y5srogZqY3VsRqtbVeoG6TtWxqu3Wc9DbMbxDMSSAX38EBtQYwHXzArYfzMcTkNgVrzpcJHpygJ5NEbmdfQRGUPQGunh6KZUWh7p47VTKZ96Eg3WJFDKL17ZEqqdRmkfajkZpMoQNfTskHkw55njEA2nc7DAVnnJu7bJpM9zrpwBUbGtiCLkcdm4TbaxDW425HUAQPX2cPHVbULZmnNcG1fwjEnTXUJRBmHGxxKJ4fHNHHDwicKbChVRwodUNvpu6MsfuV1LXYCfUdhaDH2wBZkiYFhriH9EWgkZH1SmqRkv9WBHavFGwVMceyLpX4UcPetuY9foAjgW8Px4S1n8t3xwyRvVqZfdE2cK3turDgCGFLhF26jyWVWLviiqYqxqUgiykMk79JVngxmBqZPdViydjBVTomYiLwCLXuVDWUohkWghKvYiooj"
         const val TX_2022 = "FB7FmtvLSKcGuyHmZv2XEMA9ciZFLbHhtHjP7SRMD4sr1EpJnGo48gWBchCWFYqjU8DGavrQhqp8F1DunfhzMrW8N1oLDk48Poibemj97YKCCvjz4Txf567rLuCy7mqEgKaAJ57SiGudq6dGdAZPTZguaSqTEFwU64xFhq2ZdVexFjQtnVUC393yXYX7gbR4frtrZKAaFoWq2BqZjW3ZW5eFJ2kJkwMR7bjSzjFz6bmPGjXd1BZAGEZdXeErKmfxyTdEmw2bd1fe6A5Bxg6Na8qE3Cs6r2Qr5oB2qacQaviSg3d52S7spV4tCDJukcmvwyqXPot6nMVjkgCwbhVjW5N6h5vQXmJhzZusKoTqGYHuM3M37skFUTNvCvsP"
     }
+
+    @Test fun theButtonKnowsWhetherTheWalletCoversASolPayment() {
+        val q = Quote(units = 113_000_000, money = 6.5, currency = "usd", usd = 6.5, until = 0, fromCamera = false)
+        org.junit.Assert.assertEquals(false, covers(29_000_000, q))                    // 0.029 SOL for a 0.113 SOL payment
+        org.junit.Assert.assertEquals(true, covers(113_005_000, q))                    // exactly the payment and its fee
+        org.junit.Assert.assertEquals(false, covers(113_004_999, q))                   // one lamport short of the fee
+        org.junit.Assert.assertNull(covers(null, q)); org.junit.Assert.assertNull(covers(29_000_000, null))   // not known yet: say nothing
+        org.junit.Assert.assertNull(covers(0, q.copy(coin = "USDC", decimals = 6)))    // a coin: the wallet checks it
+    }
 }

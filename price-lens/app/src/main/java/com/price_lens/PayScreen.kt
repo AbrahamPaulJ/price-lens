@@ -41,6 +41,13 @@ private fun Check(state: Boolean?, title: String, sub: String?, first: Boolean =
         Column { Bold(title, if (state == false) Real else Paper, maxLines = 3); if (sub != null) Small(sub) }
     }
 
+/** What Solana takes for a plain payment, in lamports. */
+const val FEE_LAMPORTS = 5_000L
+
+/** Whether a wallet holding [have] lamports can pay [quote] and its fee. Null when that is not the phone's to say: the balance
+ *  is not known yet, there is no price yet, or the payment is in a coin other than SOL (the wallet checks that one). */
+fun covers(have: Long?, quote: Quote?): Boolean? = if (have == null || quote == null || quote.coin != "SOL") null else have >= quote.units + FEE_LAMPORTS
+
 /** Paying a code: how much, to whom, in your money, and what was checked. The price is held for a minute; paying sends
  *  exactly what is shown. The Pay button is pinned at the bottom. */
 @Composable
@@ -87,7 +94,7 @@ fun PayScreen(s: UiState, vm: MainViewModel, host: ComponentActivity) {
                 Small(a.to, modifier = Modifier.padding(start = 30.dp, bottom = 10.dp))
                 if (a.reference.isNotEmpty() || a.memo != null) Check(true, "The shop can find your payment", listOfNotNull(if (a.reference.isNotEmpty()) "Carries the shop's reference" else null, a.memo?.let { "note \"$it\"" }).joinToString(" · "))
                 // Whether the wallet can cover it. SOL only: the phone knows the wallet's SOL, and the wallet itself checks any other coin.
-                if (q != null && q.coin == "SOL" && s.address != null) s.solBalance?.let { have -> val need = q.units + 5_000; val ok = have >= need
+                if (q != null && s.address != null) covers(s.solBalance, q)?.let { ok -> val have = s.solBalance ?: 0L; val need = q.units + FEE_LAMPORTS
                     Check(ok, if (ok) "Your wallet covers it" else "Not enough SOL in your wallet", "You have ${coins(have / 1e9)} ${if (s.mainnet) "SOL" else "test SOL"}; " + if (ok) "${coins((have - need) / 1e9)} left after this payment and its fee" else "this payment and its fee need ${coins(need / 1e9)}") }
                 Check(true, "Network fee: 0.000005 SOL", if (s.mainnet) "Your wallet may add a little for speed" else "Paid in devnet SOL: play money", quiet = true)
             } }
@@ -99,13 +106,17 @@ fun PayScreen(s: UiState, vm: MainViewModel, host: ComponentActivity) {
         Column(Modifier.fillMaxWidth().background(Ink).navigationBarsPadding().padding(16.dp, 10.dp, 16.dp, 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Small(if (s.mainnet) "Real money, up to US$${REAL_LIMIT_USD.toInt()} a payment. Your wallet shows this payment and asks you to approve it." else "Devnet: play money, nothing real is spent. Your wallet asks you to approve.",
                 if (s.mainnet) Real else Dim, Modifier.fillMaxWidth(), align = TextAlign.Center)
+            // A wallet that cannot cover it is told so on the button, not after the wallet has refused.
+            val short = s.address != null && covers(s.solBalance, q) == false
             when {
                 s.address == null -> MainButton(if (s.mainnet) "Connect a wallet for real money" else "Connect a wallet", icon = Icons.Wallet) { vm.connect(host) }
                 s.busy -> MainButton("Approve it in your wallet…", enabled = false) {}
                 q != null && left == 0L -> MainButton("Get a new price") { vm.newPrice() }
+                short -> MainButton("Not enough SOL to pay this", enabled = false) {}
                 else -> MainButton(if (q != null) "Pay ${if (q.coin == "SOL") coins(q.amount) else q.exact} ${q.coin}" else "Pay", enabled = q != null, bg = if (s.mainnet) Real else Mint, fg = if (s.mainnet) Color.White else Ink) { vm.pay(host) }
             }
-            if (!s.mainnet && s.address != null && (s.solBalance ?: 0) < 10_000_000) GhostButton("Get test SOL (free, play money)", Modifier.fillMaxWidth(), enabled = !s.busy) { vm.airdrop() }
+            if (!s.mainnet && s.address != null && (short || (s.solBalance ?: 0) < 10_000_000)) GhostButton("Get test SOL (free, play money)", Modifier.fillMaxWidth(), enabled = !s.busy) { vm.airdrop() }
+            else if (short) Small("Add SOL to this wallet, then come back: Price Lens reads the balance again when you return.", Dim, Modifier.fillMaxWidth(), align = TextAlign.Center)
         }
     }
 }
