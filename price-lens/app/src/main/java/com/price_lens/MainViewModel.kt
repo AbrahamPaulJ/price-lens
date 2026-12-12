@@ -78,8 +78,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val dialogs = SeekerConnectDialogState()
     // Two wallet links, one per network, each remembering its own wallet: devnet (play money, the default, so judges can try
     // every step with a test wallet) and mainnet (real money, only when the user turns it on).
+    // The identity URI is the project's GitHub page: on Dec 12 2026 Solflare blocked every payment from the workers.dev
+    // address as "Scam site detected", and Phantom never showed its approval sheet. Fake Wallet then shows "Verification
+    // failed" (no assetlinks on github.com), which only a domain of our own would fix.
     private fun link(chain: String, cache: SharedPreferencesAuthorizationCache) = SeekerConnect(
-        SeekerConnectConfig(identity = DappIdentity("Price Lens", "https://price-lens.longtail-apps.workers.dev", "favicon.ico"), chain = chain),
+        SeekerConnectConfig(identity = DappIdentity("Price Lens", "https://github.com/AbrahamPaulJ/price-lens", null), chain = chain),
         MwaSeekerLink(getApplication<Application>()), cache, dialogs,
     )
     private val devnet = link("solana:devnet", SharedPreferencesAuthorizationCache(application))

@@ -200,7 +200,7 @@ fun Worth(s: UiState, vm: MainViewModel, host: ComponentActivity) {
         }
         TextButton(onClick = { adding = true }) { Text("Add a coin", color = Ink) }
         Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { vm.scanCodes(true); vm.pick(null) }, colors = ButtonDefaults.buttonColors(containerColor = Ink)) { Text("Pay a code", color = Paper) }
             OutlinedButton(onClick = { naming = true }) { Text("Pay a .skr name", color = Ink) }
             OutlinedButton(onClick = { if (s.address == null) vm.connect(host) else vm.showMine(!s.showMine) }) { Text(if (s.showMine) "Hide my code" else "Ask to be paid", color = Ink) }
