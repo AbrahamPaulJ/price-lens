@@ -1,6 +1,14 @@
 // Corner Cafe, a test shop on the site: a fresh devnet Solana Pay code per visit, and a check on Solana that it was paid.
 // The payee is a demo shop wallet the Price Lens team holds; devnet money is play money.
 import qrcode from "qrcode-generator";
+import { FIAT } from "./api.ts";
+
+/** One-tap examples for the site's price box: prices, not addresses, so they cannot go stale. Each currency is one CoinGecko prices. */
+export const EXAMPLES = [
+  { label: "A coffee in Paris, €4.50", amount: "4.50", cur: "eur" },
+  { label: "Ramen in Tokyo, ¥1,200", amount: "1200", cur: "jpy" },
+  { label: "Dinner for three in Sydney, A$45", amount: "45", cur: "aud" },
+];
 
 export const SHOP = "EetaVutrfKEXeY9zoxinmLjTL1uyBLQXm1bEQKohx1Cb";
 export const PRICE = 1_000_000; // 0.001 SOL in lamports
@@ -133,35 +141,78 @@ li{margin:0 0 6px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:8px;animation:p 1.4s infinite}
 @keyframes p{50%{opacity:.25}}
 footer{margin-top:28px}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"a try" "b try";column-gap:28px;align-items:start;margin-bottom:28px}
+.lead-a{grid-area:a}.lead-b{grid-area:b}.try{grid-area:try}
+@media (max-width:860px){.top{grid-template-columns:1fr;grid-template-areas:"a" "try" "b";row-gap:20px}}
+.qr figcaption{text-align:center;color:#1b1b1f;font-size:.9rem;font-weight:600;padding:2px 0 6px}
+.brand{font-weight:700;color:var(--accent);margin:0 0 6px;font-size:1rem}
+.lead h1{font-size:2.3rem;line-height:1.15;margin:0 0 12px}
+.lead .actions{margin:16px 0 10px}
+.lead p.small{font-size:.9rem;margin:0}
+.lead p.brand{font-size:1rem}
+.try{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.try label{display:block;font-weight:600;margin:6px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row input,.row select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:10px;padding:9px 12px}
+.row input{flex:1 1 140px;min-width:0}
+.row input::placeholder{color:var(--soft);opacity:1}
+.ex-label{margin:14px 0 6px}
+.examples{display:flex;flex-wrap:wrap;gap:8px}
+.ex{font:inherit;font-size:.95rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;text-align:left}
+.ex:hover,.ex:focus-visible{border-color:var(--accent)}
+.out{margin-top:16px;border-radius:12px;padding:14px;background:var(--bg);border:1px solid var(--line);min-height:64px}
+.out .big{font-size:1.35rem;font-weight:700;margin:2px 0}
+.code-label{margin:12px 0 0}
 </style>
 </head>
 <body>
 <main>
-<header class="lead">
-<h1>Price Lens</h1>
-<p>Point your phone's camera at any price, in any of 44 currencies.</p>
-<p>See what it costs in SOL, USDC or the coins in your wallet, at CoinGecko's live price.</p>
-<p>Then pay a person or a shop's Solana Pay code, signed in your own wallet.</p>
+<div class="top">
+<header class="lead lead-a">
+<p class="brand">Price Lens, an Android app</p>
+<h1>See any price in crypto, then pay it.</h1>
+<p>Point your phone's camera at a price tag, a menu or a bill, in any of 44 currencies. Price Lens shows what it costs in <b>SOL</b> (Solana's own coin) or <b>USDC</b> (a coin worth one US dollar), at CoinGecko's live price.</p>
 </header>
+<div class="lead lead-b">
+<p>Then Price Lens pays the shop's <b>Solana Pay code</b> (a QR code that asks for a payment on Solana), or splits the bill between friends. Your own wallet app signs every payment.</p>
 <div class="actions">
-<a class="btn" href="https://github.com/AbrahamPaulJ/price-lens/releases/latest">Get the app (Android APK)</a>
-<span class="small">Signed APK, SHA-256 beside it on the release page.</span>
-<a href="https://github.com/AbrahamPaulJ/price-lens#readme">README</a>
+<a class="btn" href="https://github.com/AbrahamPaulJ/price-lens/releases/latest">Get the app for Android</a>
+<a href="https://github.com/AbrahamPaulJ/price-lens#readme">How it works</a>
 <a href="/privacy">Privacy</a>
+</div>
+<p class="small">Not on Google Play yet: the button opens the install file (an APK) on GitHub, with its fingerprint to check it. You also need a Solana wallet app, such as Solflare. No iPhone version yet. No Android phone? Try the box on this page.</p>
+</div>
+
+<section class="try" aria-labelledby="try">
+<h2 id="try">Try it here, no phone needed</h2>
+<form id="tryform" autocomplete="off">
+<label for="amount">Type a price you see in a shop, on a menu or on a bill, and pick its currency. The app reads this from the camera.</label>
+<div class="row">
+<input id="amount" name="amount" inputmode="decimal" placeholder="e.g. 4.50" aria-describedby="tryout">
+<select id="cur" name="cur" aria-label="Currency">${FIAT.map((c) => `<option value="${c}"${c === "usd" ? " selected" : ""}>${c.toUpperCase()}</option>`).join("")}</select>
+<button class="btn" type="submit">Show in crypto</button>
+</div>
+</form>
+<p class="small ex-label">No price to hand? Tap one:</p>
+<div class="examples">${EXAMPLES.map((e) => `<button type="button" class="ex" data-amount="${e.amount}" data-cur="${e.cur}">${esc(e.label)}</button>`).join("")}</div>
+<div class="out" id="tryout" aria-live="polite"><span class="small">The answer shows here: the same sum in SOL and USDC at CoinGecko's price, at most a minute old.</span></div>
+</section>
 </div>
 
 <section class="shop" aria-labelledby="shop">
-<div class="qr">${qrSvg(link)}</div>
+<figure class="qr" style="margin:0">${qrSvg(link)}<figcaption>Scan with Price Lens: Pay a code</figcaption></figure>
 <div>
-<h2 id="shop">Corner Cafe, a test shop</h2>
-<p class="small">A test espresso for 0.001 SOL on Solana devnet: play money, nothing real is spent. The shop is a demo wallet the Price Lens team holds. Each visit makes a new code.</p>
+<h2 id="shop">Corner Cafe, a test shop: pay it with the app</h2>
+<p>Corner Cafe sells a test espresso for 0.001 SOL. This square is its Solana Pay code: scan it with Price Lens, pay, and this page turns green when the payment lands on Solana.</p>
+<p class="small">It runs on <b>devnet</b>, Solana's test network: play money, nothing real is spent. The shop is a demo wallet the Price Lens team holds. Each visit makes a new code.</p>
 <ol>
-<li>Open this page on a computer.</li>
+<li>Open this page on a computer, so the phone can scan the screen. <span class="small">(On your phone now? Use the box above, or come back on a computer.)</span></li>
 <li>In Price Lens (it starts on devnet), tap <b>Pay a code</b> and point the phone at this code.</li>
-<li>Pay with a devnet wallet. If it is empty, Price Lens's own <b>Get test SOL</b> button gives 0.05 devnet SOL.</li>
+<li>Pay with your wallet app. If it has no test SOL, Price Lens's own <b>Get test SOL</b> button gives 0.05 devnet SOL.</li>
 </ol>
+<p class="small code-label">The same code as a link, for a wallet that takes a pasted link:</p>
 <div class="code"><code id="link">${esc(link)}</code><button class="btn ghost" id="copy" type="button">Copy</button></div>
-<div class="status" id="status" aria-live="polite"><span class="dot"></span>Waiting for payment. This page checks Solana devnet every 3 seconds.</div>
+<div class="status" id="status" aria-live="polite"><span class="dot"></span>Waiting for your test payment. This page checks Solana devnet every 3 seconds.</div>
 </div>
 </section>
 
@@ -191,6 +242,28 @@ if(Date.now()-started>30*60*1000){st.innerHTML='Stopped checking after 30 minute
 if(document.hidden){timer=setTimeout(tick,3000);return}
 ask().then(function(d){if(d&&d.paid)paid(d)},function(){}).then(function(){if(!done)timer=setTimeout(tick,3000)})}
 timer=setTimeout(tick,3000);
+})();
+// The price box: a typed price in SOL and USDC, from the same CoinGecko prices the app uses (/api/prices).
+(function(){
+var f=document.getElementById("tryform"),a=document.getElementById("amount"),c=document.getElementById("cur"),out=document.getElementById("tryout"),kept=null;
+var euro="AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK".split(" "),local={US:"usd",AU:"aud",GB:"gbp",IN:"inr",JP:"jpy",CA:"cad",NZ:"nzd",SG:"sgd",CH:"chf",HK:"hkd",KR:"krw",BR:"brl",MX:"mxn",ZA:"zar",AE:"aed",PH:"php",ID:"idr",MY:"myr",TH:"thb",NG:"ngn",PK:"pkr"};
+try{var reg=String(navigator.language||"").split("-")[1]||"";reg=reg.toUpperCase();var mine=euro.indexOf(reg)>=0?"eur":local[reg];if(mine&&c.querySelector('option[value="'+mine+'"]'))c.value=mine}catch(e){}
+function esc(s){return String(s).replace(/[&<>"]/g,function(x){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[x]})}
+function load(){if(kept&&Date.now()-kept.t<60000)return Promise.resolve(kept.d);
+return fetch("/api/prices",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("status "+r.status);return r.json()}).then(function(d){if(!d||!d.prices||!d.prices.solana)throw new Error("no prices");kept={t:Date.now(),d:d};return d})}
+function money(x,cur){try{return new Intl.NumberFormat(undefined,{style:"currency",currency:cur.toUpperCase()}).format(x)}catch(e){return x+" "+cur.toUpperCase()}}
+function show(){var v=Number(String(a.value).replace(/[, ]/g,"")),cur=c.value;
+if(!(v>0&&v<1e12)){out.innerHTML="<span class='small'>Type a price first, such as 4.50, or tap an example.</span>";a.focus();return}
+out.innerHTML="<span class='small'>Asking CoinGecko...</span>";
+load().then(function(d){var s=d.prices.solana[cur],u=d.prices["usd-coin"]&&d.prices["usd-coin"][cur];if(!s||!u)throw new Error("no price in "+cur);
+var at=new Date(d.at*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+out.innerHTML="<div class='small'>"+esc(money(v,cur))+" is about</div>"+
+"<div class='big'>"+esc((v/s).toLocaleString(undefined,{maximumSignificantDigits:4}))+" SOL</div>"+
+"<div class='big'>"+esc((v/u).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}))+" USDC</div>"+
+"<div class='small'>CoinGecko price at "+esc(at)+": 1 SOL is "+esc(money(s,cur))+". In the app, the camera reads the price and one tap pays it.</div>"},
+function(){out.innerHTML="<span class='small'>CoinGecko did not answer. Try again in a minute.</span>"})}
+f.onsubmit=function(e){e.preventDefault();show()};
+var ex=document.querySelectorAll(".ex");for(var i=0;i<ex.length;i++)ex[i].onclick=function(){a.value=this.getAttribute("data-amount");c.value=this.getAttribute("data-cur");show()};
 })();
 </script>
 </body>

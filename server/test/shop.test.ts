@@ -1,7 +1,8 @@
 // Corner Cafe: the reference check, the paid check against stubbed Solana answers, and the front page.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { base58, checkPaid, isReference, newReference, paidRoute, payLink, SHOP, unbase58, type Rpc } from "../src/shop.ts";
+import { FIAT } from "../src/api.ts";
+import { base58, checkPaid, EXAMPLES, isReference, newReference, paidRoute, payLink, SHOP, unbase58, type Rpc } from "../src/shop.ts";
 import worker from "../src/worker.ts";
 
 const REF = newReference(), PAYER = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM", OTHER = "7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV", SIG = "5aJLarA8P5e21CYZqdSoCuLk86vRpTps9bvKkbdZ4yPBLriWyjoi3HUgQqHqCf4d2wpQ6RVGNdB7j9YXLr4b9ntk";
@@ -77,6 +78,21 @@ test("/ is an HTML page with a fresh QR code, the app link and CoinGecko's credi
   for (const s of ["https://github.com/AbrahamPaulJ/price-lens/releases/latest", 'href="/privacy"', "Powered by", "https://www.coingecko.com/en/api", "Corner Cafe, a test shop", "Get test SOL", "/api/paid?reference="]) assert.ok(html.includes(s), s);
   assert.equal(/<script[^>]+src=|<link[^>]+href=|@import|url\(/i.test(html), false); // nothing loaded from elsewhere
   assert.equal(html.includes("\u2014"), false);
+});
+
+test("/ explains itself: the price box, one-tap examples that CoinGecko can price, and a script that parses", async () => {
+  const html = await (await worker.fetch(new Request("http://x/"), { COINGECKO_API_KEY: "" })).text();
+  for (const s of ['id="tryform"', 'id="amount"', 'placeholder="e.g. 4.50"', 'id="cur"', "/api/prices", "Solana's test network", "No Android phone?"]) assert.ok(html.includes(s), s);
+  assert.ok(EXAMPLES.length >= 3);
+  for (const e of EXAMPLES) {
+    assert.ok(FIAT.includes(e.cur), e.cur); // the box can only show money /api/prices returns
+    assert.ok(Number(e.amount) > 0, e.amount);
+    assert.ok(html.includes(`data-amount="${e.amount}" data-cur="${e.cur}"`), e.label);
+  }
+  for (const c of FIAT) assert.ok(html.includes(`<option value="${c}"`), c);
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  assert.equal(scripts.length, 1);
+  assert.doesNotThrow(() => new Function(scripts[0])); // compiles; a bad escape in the template would break the whole page
 });
 
 test("the page's own check, used when devnet refuses the server, gives the same answers", async () => {
