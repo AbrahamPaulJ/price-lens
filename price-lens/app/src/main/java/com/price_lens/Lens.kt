@@ -41,9 +41,42 @@ fun readPhoto(context: android.content.Context, uri: android.net.Uri, done: (Str
     val reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS); val scanner = BarcodeScanning.getClient()
     val text = reader.process(image); val codes = scanner.process(image)
     Tasks.whenAllComplete(text, codes).addOnCompleteListener {
-        done(if (text.isSuccessful) text.result.text else null, if (codes.isSuccessful) codes.result.mapNotNull { it.rawValue } else emptyList())
-        reader.close(); scanner.close()
+        val words = if (text.isSuccessful) text.result.text else null
+        val found = if (codes.isSuccessful) codes.result.mapNotNull { it.rawValue } else emptyList()
+        reader.close()
+        if (found.isNotEmpty()) { scanner.close(); done(words, found); return@addOnCompleteListener }
+        // No code at full size is not yet "no code": a photo of a screen reads only once it is made smaller. Off the main thread.
+        Thread {
+            val again = runCatching { secondLook(context, uri, scanner) }.getOrElse { android.util.Log.w("PriceLens", "second look failed: $it"); null }
+            android.util.Log.i("PriceLens", "photo: no code at full size; second look " + (if (again != null) "read one" else "found none"))
+            scanner.close()
+            android.os.Handler(android.os.Looper.getMainLooper()).post { done(words, listOfNotNull(again)) }
+        }.start()
     }
+}
+
+/** The photo opened at no more than about 2,000 dots on its long side (a camera photo is 12 million and more). */
+private fun small(context: android.content.Context, uri: android.net.Uri): android.graphics.Bitmap? {
+    val size = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, size) }
+    if (size.outWidth <= 0 || size.outHeight <= 0) return null
+    var sample = 1; while (maxOf(size.outWidth, size.outHeight) / (sample * 2) >= 1600) sample *= 2
+    return context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) }
+}
+
+/** A photo's code, looked for again in smaller copies: first our own reader at each size ([Codes]), then the first reader
+ *  on two small copies. Null when there is still none. */
+private fun secondLook(context: android.content.Context, uri: android.net.Uri, scanner: com.google.mlkit.vision.barcode.BarcodeScanner): String? {
+    val picture = small(context, uri) ?: return null
+    val w = picture.width; val h = picture.height
+    val dots = IntArray(w * h).also { picture.getPixels(it, 0, w, 0, 0, w, h) }
+    Codes.read(dots, w, h)?.let { return it }
+    for (long in listOf(1200, 800)) {
+        val n = Math.round(maxOf(w, h) / long.toFloat()); if (n < 2) continue
+        val copy = android.graphics.Bitmap.createBitmap(Codes.shrink(dots, w, h, n), w / n, h / n, android.graphics.Bitmap.Config.ARGB_8888)
+        runCatching { Tasks.await(scanner.process(InputImage.fromBitmap(copy, 0))) }.getOrNull()?.firstNotNullOfOrNull { it.rawValue }?.let { return it }
+    }
+    return null
 }
 
 /** The camera. About twice a second one frame is read for text AND for QR codes, together, on the phone itself; [onFrame] gets

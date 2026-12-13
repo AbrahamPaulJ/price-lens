@@ -110,6 +110,7 @@ export function page(reference: string): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Price Lens: see any price in crypto, then pay</title>
+<link rel="icon" type="image/png" href="/favicon.png">
 <meta name="description" content="Price Lens is an Android app: point the camera at a price, see it in SOL or USDC at CoinGecko's live price, and pay a Solana Pay code from your wallet.">
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--ink:#1b1b1f;--soft:#5d5d66;--line:#e2e0da;--accent:#5b3fd6;--ok:#137a3e;--okbg:#e6f5ec}

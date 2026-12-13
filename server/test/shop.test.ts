@@ -76,7 +76,10 @@ test("/ is an HTML page with a fresh QR code, the app link and CoinGecko's credi
   assert.ok(isReference(ref));
   assert.notEqual(ref, again.match(/reference=([1-9A-HJ-NP-Za-km-z]+)&/)?.[1]); // a new code for each visit
   for (const s of ["https://github.com/AbrahamPaulJ/price-lens/releases/latest", 'href="/privacy"', "Powered by", "https://www.coingecko.com/en/api", "Corner Cafe, a test shop", "Get test SOL", "/api/paid?reference="]) assert.ok(html.includes(s), s);
-  assert.equal(/<script[^>]+src=|<link[^>]+href=|@import|url\(/i.test(html), false); // nothing loaded from elsewhere
+  assert.equal(/<script[^>]+src=|<link[^>]+href=(?!"\/favicon\.png")|@import|url\(/i.test(html), false); // nothing loaded from elsewhere (the icon is our own)
+  const icon = await worker.fetch(new Request("http://x/favicon.png"), { COINGECKO_API_KEY: "" });
+  assert.equal(icon.headers.get("content-type"), "image/png");
+  assert.deepEqual([...new Uint8Array(await icon.arrayBuffer()).slice(0, 4)], [0x89, 0x50, 0x4e, 0x47]); // a real PNG
   assert.equal(html.includes("\u2014"), false);
 });
 

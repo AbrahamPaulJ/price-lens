@@ -1,5 +1,5 @@
 """Draws the dApp Store listing images from the app's own lens mark (the same drawing as the video cards):
-icon-512.png (512x512) and banner-1200x600.png. Font: Geist (SIL OFL, ../video/fonts).
+banner-1200x600.png. (The icon, icon-512.png, is drawn by make_icon.py.) Font: Geist (SIL OFL, ../video/fonts).
 
 usage: python store/make_assets.py
 """
@@ -21,7 +21,6 @@ def lens(d, cx, cy, r):
         d.polygon([(cx - w / 2 + s, y - r * .1), (cx + w / 2 + s, y - r * .1), (cx + w / 2 - s, y + r * .1), (cx - w / 2 - s, y + r * .1)], fill=PAPER)
 
 
-im = Image.new("RGB", (512, 512), INK); lens(ImageDraw.Draw(im), 230, 230, 120); im.save(HERE / "icon-512.png")
 im = Image.new("RGB", (1200, 600), INK); d = ImageDraw.Draw(im)
 lens(d, 250, 270, 110)
 d.text((470, 230), "Price Lens", font=font(96), fill=PAPER, anchor="lm")

@@ -1,5 +1,6 @@
 // Cloudflare Worker for Price Lens. Caches answers in memory for a minute or so; a cold start just asks CoinGecko again.
 import { api, client, logo } from "./api.ts";
+import { FAVICON } from "./favicon.ts";
 import { DEVNET, newReference, page, paidRoute, rpcClient } from "./shop.ts";
 
 type Env = { COINGECKO_API_KEY: string; TAP_SECRET?: string; SOLANA_RPC?: string };
@@ -19,6 +20,7 @@ export default {
     // Lets wallets check that the Price Lens app really belongs to this site (the identity the app gives Seeker Connect).
     if (url.pathname === "/.well-known/assetlinks.json") return new Response(JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
       target: { namespace: "android_app", package_name: "com.price_lens", sha256_cert_fingerprints: ["1D:E9:F1:63:9B:20:E8:C6:AD:0B:A3:E1:76:F8:3F:D4:2C:4A:6F:49:89:2E:0B:5E:BF:CC:63:8B:9E:CF:76:7E"] } }]), { headers: { "content-type": "application/json" } });
+    if (url.pathname === "/favicon.png" || url.pathname === "/favicon.ico") return new Response(Uint8Array.from(atob(FAVICON), (c) => c.charCodeAt(0)), { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
     if (url.pathname === "/privacy") return new Response(PRIVACY, { headers: { "content-type": "text/plain; charset=utf-8" } });
     if (url.pathname === "/" || url.pathname === "/index.html") return new Response(page(newReference()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     return new Response("Not found. Price Lens: https://price-lens.longtail-apps.workers.dev/ Powered by Coingecko API: https://www.coingecko.com/en/api", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
