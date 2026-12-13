@@ -135,7 +135,7 @@ fun Home(s: UiState, vm: MainViewModel, host: ComponentActivity, onScan: () -> U
                 if (x is Paid) PaidRow(x, s, i == 0) { vm.receipt(x) }
                 else if (x is Looked) LookedRow(x, s, i == 0) { vm.open(x.amount, x.currency) }
             } } } }
-            Small("Prices: Powered by CoinGecko API", modifier = Modifier.fillMaxWidth().clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.coingecko.com/en/api"))) }.padding(vertical = 6.dp), align = TextAlign.Center)
+            Small("Prices: Powered by Coingecko API", modifier = Modifier.fillMaxWidth().clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.coingecko.com/en/api"))) }.padding(vertical = 6.dp), align = TextAlign.Center)
         }
     }
 }
@@ -315,7 +315,7 @@ fun SettingsScreen(s: UiState, vm: MainViewModel, host: ComponentActivity, onMon
                 fun web(u: String) = context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)))
                 ListRow("Test shop", "Open it on a computer, point this phone at its code", first = true, onClick = { web(BuildConfig.SITE) }) { Ic(Icons.Open, Dim, 16.dp) }
                 ListRow("Privacy", "Camera frames never leave the phone", onClick = { web(BuildConfig.SITE + "/privacy") }) { Ic(Icons.Open, Dim, 16.dp) }
-                ListRow("Prices: Powered by CoinGecko API", "Coin labels and amounts are worked out by Price Lens", onClick = { web("https://www.coingecko.com/en/api") }) { Ic(Icons.Open, Dim, 16.dp) }
+                ListRow("Prices: Powered by Coingecko API", "Coin labels and amounts are worked out by Price Lens", onClick = { web("https://www.coingecko.com/en/api") }) { Ic(Icons.Open, Dim, 16.dp) }
                 ListRow("Price Lens ${BuildConfig.VERSION_NAME}", "Open source: github.com/AbrahamPaulJ/price-lens")
             } }
         }

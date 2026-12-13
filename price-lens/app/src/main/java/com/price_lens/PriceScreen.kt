@@ -99,7 +99,7 @@ fun PriceScreen(s: UiState, vm: MainViewModel, host: ComponentActivity, onSplit:
                 if (list.size > first.size) Chip(if (more) "Fewer coins" else "${list.size - first.size} more coins") { more = !more }
                 Chip("Add a coin") { adding = true }
             }
-            Small("Prices: Powered by CoinGecko API. Coin labels and amounts are worked out by Price Lens.", modifier = Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.coingecko.com/en/api"))) })
+            Small("Prices: Powered by Coingecko API. Coin labels and amounts are worked out by Price Lens.", modifier = Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.coingecko.com/en/api"))) })
         }
         // What you can do with this price, always in reach.
         Column(Modifier.fillMaxWidth().background(Ink).navigationBarsPadding().padding(16.dp, 10.dp, 16.dp, 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
