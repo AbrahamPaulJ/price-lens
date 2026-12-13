@@ -3,6 +3,7 @@ a cream price tag, on a near-black tile with soft violet and mint sweeps. Everyt
 adaptive-icon grid; the lens and tag stay inside the 66-wide safe circle.
 
 usage: python store/make_icon.py sheet <out.png>     the review sheet only (masks, sizes, wallpapers)
+       python store/make_icon.py banner [out.png]    the store banner (store/banner-1200x600.png)
        python store/make_icon.py write               the app's icon files, store/icon-512.png, the site's favicon and the sheet
 """
 import math
@@ -196,9 +197,28 @@ def sheet(full, path):
     im.save(path)
 
 
+def banner(bg, fg, path):
+    """The store banner, 1200 by 600: the icon's own ground and lens on the left, the name and what it does on the right."""
+    im = bg.resize((1200, 600), Image.LANCZOS).convert("RGBA")
+    shade = Image.new("L", (1200, 600), 0); ImageDraw.Draw(shade).rectangle([430, 0, 1200, 600], fill=120)
+    im = Image.alpha_composite(im, Image.merge("RGBA", (*Image.new("RGB", (1200, 600), INK).split(), shade.filter(ImageFilter.GaussianBlur(120)))))
+    unit = 6.6; lens = fg.resize((int(108 * unit), int(108 * unit)), Image.LANCZOS)
+    im.alpha_composite(lens, (int(255 - 52.5 * unit), int(300 - 52.5 * unit)))
+    d = ImageDraw.Draw(im)
+    head = ImageFont.truetype(str(RES / "font" / "space_grotesk.ttf"), 104)
+    try: head.set_variation_by_axes([700])
+    except Exception: pass
+    text = lambda size: ImageFont.truetype(str(RES / "font" / "inter.ttf"), size)
+    d.text((520, 232), "Price Lens", font=head, fill=PAPER, anchor="lm")
+    d.text((524, 332), "Point at a price. See it in crypto. Pay.", font=text(35), fill=MINT, anchor="lm")
+    d.text((524, 392), "Prices: Powered by Coingecko API", font=text(25), fill=(154, 160, 166), anchor="lm")
+    im.convert("RGB").save(path)
+
+
 def main():
     bg = background(); fg = foreground()
     full = Image.alpha_composite(bg.convert("RGBA"), fg)
+    if sys.argv[1] == "banner": banner(bg, fg, sys.argv[2] if len(sys.argv) > 2 else HERE / "banner-1200x600.png"); return
     if sys.argv[1] == "sheet": sheet(full, sys.argv[2]); full.resize((1024, 1024), Image.LANCZOS).save(pathlib.Path(sys.argv[2]).with_name("icon-full.png")); return
     for name, px in (("mdpi", 108), ("hdpi", 162), ("xhdpi", 216), ("xxhdpi", 324), ("xxxhdpi", 432)):
         d = RES / f"mipmap-{name}"
@@ -210,7 +230,7 @@ def main():
     (RES / "drawable" / "ic_launcher_mono.xml").write_text(mono_xml(), encoding="utf-8")
     # The store icon: the whole tile, square (the store rounds it itself).
     a, b = 12 * K, 96 * K; full.crop((a, a, b, b)).convert("RGB").resize((512, 512), Image.LANCZOS).save(HERE / "icon-512.png")
-    sheet(full, HERE / "icon-sheet.png")
+    sheet(full, HERE / "icon-sheet.png"); banner(bg, fg, HERE / "banner-1200x600.png")
     # The site's favicon, from the same drawing, kept inside the server's code so it needs no file store.
     import base64, io
     buf = io.BytesIO(); masked(full, "rounded", 96).save(buf, "PNG", optimize=True)

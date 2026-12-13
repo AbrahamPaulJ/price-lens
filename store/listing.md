@@ -1,7 +1,7 @@
 # Price Lens: Solana dApp Store listing (draft, not submitted)
 
 Everything the listing needs, in one place. **Not submitted:** publishing is public and needs the publisher's own mainnet wallet,
-so it waits for Abraham. Images: `python store/make_icon.py write` draws the icon (and the app's own icon files); `python store/make_assets.py` draws the banner.
+so it waits for Abraham. Images: `python store/make_icon.py write` draws the icon, the banner and the app's own icon files.
 
 | Field | Value |
 |---|---|
