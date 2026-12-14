@@ -41,15 +41,16 @@ object Covers {
     fun rank(l: List<Cover>): List<Cover> = l.sortedWith(compareBy<Cover>({ !it.covers }, { it.thin }, { if (it.covers) it.swing else -it.part.toDouble() }, { it.symbol }))
 
     /** One plain line that says why the first coin is first. Null for an empty list. */
-    fun why(ranked: List<Cover>): String? {
+    fun why(ranked: List<Cover>, test: Boolean = false): String? {
+        val coinsWord = if (test) "test coins" else "coins"
         val best = ranked.firstOrNull() ?: return null
         val sym = best.symbol.uppercase(); val enough = ranked.count { it.covers }
         return when {
             enough == 0 -> if (ranked.size == 1) "Your $sym does not cover this price: short by ${coins(best.shortBy)} $sym."
-                else "None of your coins covers this price. $sym comes closest: short by ${coins(best.shortBy)} $sym."
+                else "None of your $coinsWord covers this price. $sym comes closest: short by ${coins(best.shortBy)} $sym."
             enough == 1 -> if (ranked.size == 1) "Your $sym covers this price." else "Only your $sym covers this price."
             best.steady -> "$sym first: it covers this price and holds its value (a digital dollar)."
-            best.move30 != null -> "$sym first: of your $enough coins that cover this price, it moved least in 30 days (${Trends.pct(best.move30)}, CoinGecko)."
+            best.move30 != null -> "$sym first: of your $enough $coinsWord that cover this price, it moved least in 30 days (${Trends.pct(best.move30)}, CoinGecko)."
             else -> "$sym first: it covers this price."
         }
     }

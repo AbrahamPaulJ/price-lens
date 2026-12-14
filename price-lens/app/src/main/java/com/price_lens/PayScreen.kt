@@ -100,15 +100,15 @@ fun PayScreen(s: UiState, vm: MainViewModel, host: ComponentActivity) {
                 if (a.reference.isNotEmpty() || a.memo != null) Check(true, "The shop can find your payment", listOfNotNull(if (a.reference.isNotEmpty()) "Carries the shop's reference" else null, a.memo?.let { "note \"$it\"" }).joinToString(" · "))
                 // Whether the wallet can cover it. SOL only: the phone knows the wallet's SOL, and the wallet itself checks any other coin.
                 if (q != null && s.address != null) covers(s.solBalance, q)?.let { ok -> val have = s.solBalance ?: 0L; val need = q.units + FEE_LAMPORTS
-                    Check(ok, if (ok) "Your wallet covers it" else if (s.dripping) "Test SOL is on its way to your wallet" else "Not enough SOL in your wallet", "You have ${coins(have / 1e9)} ${if (s.mainnet) "SOL" else "test SOL"}" + (if (s.gifted && !s.mainnet) " (Price Lens sent you 0.05: play money)" else "") + "; " + if (ok) "${coins((have - need) / 1e9)} left after this payment and its fee" else "this payment and its fee need ${coins(need / 1e9)}") }
+                    Check(if (ok) true else if (s.dripping) null else false, if (ok) "Your wallet covers it" else if (s.dripping) "Test SOL is on its way to your wallet" else "Not enough SOL in your wallet", "You have ${coins(have / 1e9)} ${if (s.mainnet) "SOL" else "test SOL"}" + (if (s.gifted && !s.mainnet) " (Price Lens sent you 0.05: play money)" else "") + "; " + if (ok) "${coins((have - need) / 1e9)} left after this payment and its fee" else "this payment and its fee need ${coins(need / 1e9)}") }
                 // Where the price comes from, and how old it is.
                 if (q != null) s.rates?.let { r -> val id = if (q.coin == "SOL") "solana" else Tokens.USDC_ID; val name = if (q.coin == "SOL") "SOL" else "USD Coin"
                     s.price(id, q.currency)?.let { each -> Check(true, "Priced by CoinGecko: 1 $name = ${rate(each, q.currency)}",
-                        "CoinGecko's price, read ${age(now / 1000 - r.at)}. " + (if (q.fromCamera) "It turned ${money(q.money, q.currency)} into the ${q.coin} above." else "The code names the ${q.coin}; this is what it is in your money.") + " Held for one minute.") } }
+                        "Read ${age(now / 1000 - r.at)}, held for one minute. " + (if (q.fromCamera) "It turned ${money(q.money, q.currency)} into the ${q.coin} above." else "The code names the ${q.coin}; this is what it is in your money.")) } }
+                Check(true, "Network fee: 0.000005 SOL", if (s.mainnet) "Your wallet may add a little for speed" else "Paid in devnet SOL: play money", quiet = true)
                 // Spend now or wait: what this same payment would have cost in SOL a month ago, on CoinGecko's month of SOL.
                 if (q != null && q.coin == "SOL") listOfNotNull(s.trend, s.homeTrend).firstOrNull { it.currency == q.currency }?.let { t -> Trends.month(q.money, t.solMonth, s.price("solana", q.currency)) }?.let { (at, then, today) ->
-                    Trends.monthWords(then, today, day(at))?.let { w -> Check(true, "In SOL, this ${if (w.startsWith("costs")) w else "is $w"}", "${coins(then)} SOL then, ${coins(today)} SOL today, at CoinGecko's daily SOL price", quiet = true) } }
-                Check(true, "Network fee: 0.000005 SOL", if (s.mainnet) "Your wallet may add a little for speed" else "Paid in devnet SOL: play money", quiet = true)
+                    Trends.monthWords(then, today, day(at))?.let { w -> Check(true, w.replaceFirstChar { c -> c.uppercase() }, "${coins(then)} SOL then, ${coins(today)} SOL today, for the same ${money(q.money, q.currency)}. CoinGecko's daily SOL price.", quiet = true) } }
             } }
             s.message?.let { Notice(it, color = if (s.busy || s.dripping) Mint else Real) }
         }
@@ -125,7 +125,7 @@ fun PayScreen(s: UiState, vm: MainViewModel, host: ComponentActivity) {
                 short -> MainButton("Not enough SOL to pay this", enabled = false) {}
                 else -> MainButton(if (q != null) "Pay ${if (q.coin == "SOL") coins(q.amount) else q.exact} ${q.coin}" else "Pay", enabled = q != null, bg = if (s.mainnet) Real else Mint, fg = if (s.mainnet) Color.White else Ink) { vm.pay(host) }
             }
-            if (!s.mainnet && s.address != null && (short || (s.solBalance ?: 0) < 10_000_000)) GhostButton("Get test SOL (free, play money)", Modifier.fillMaxWidth(), enabled = !s.busy && !s.dripping) { vm.airdrop() }
+            if (!s.mainnet && s.address != null && !s.dripping && (short || (s.solBalance ?: 0) < 10_000_000)) GhostButton("Get test SOL (free, play money)", Modifier.fillMaxWidth(), enabled = !s.busy && !s.dripping) { vm.airdrop() }
             else if (short) Small("Add SOL to this wallet, then come back: Price Lens reads the balance again when you return.", Dim, Modifier.fillMaxWidth(), align = TextAlign.Center)
         }
     }

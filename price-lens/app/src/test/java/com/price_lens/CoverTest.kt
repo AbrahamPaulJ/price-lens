@@ -41,6 +41,7 @@ class CoverTest {
         val none = Covers.rank(listOf(sol(0.05), usdc(3.0)))  // SOL covers 44% of it, USDC 46%
         assertEquals(listOf("usdc", "sol"), none.map { it.symbol })
         assertEquals("None of your coins covers this price. USDC comes closest: short by 3.50 USDC.", Covers.why(none))
+        assertEquals("None of your test coins covers this price. USDC comes closest: short by 3.50 USDC.", Covers.why(none, test = true))
         assertEquals("Only your SOL covers this price.", Covers.why(Covers.rank(listOf(usdc(3.0), sol(1.0)))))
         assertEquals("Your SOL covers this price.", Covers.why(Covers.rank(listOf(sol(1.0)))))
         assertTrue(Covers.why(Covers.rank(listOf(sol(0.05))))!!.startsWith("Your SOL does not cover this price: short by 0.0631"))

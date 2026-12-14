@@ -88,7 +88,7 @@ fun PriceScreen(s: UiState, vm: MainViewModel, host: ComponentActivity, onSplit:
             val shown = if (more) sorted else first
             Panel(pad = 0.dp) { Column(Modifier.padding(horizontal = 14.dp)) {
                 if (list.isEmpty()) ListRow(if (s.rates == null) "Getting CoinGecko's prices…" else "CoinGecko has no price in ${p.currency.uppercase()} right now", first = true)
-                Covers.why(ranked)?.let { why -> Column(Modifier.padding(top = 12.dp, bottom = 2.dp)) { Label(if (s.mainnet) "Which of your coins covers it" else "Which of your test coins covers it", Mint); Small(why, Paper, Modifier.padding(top = 3.dp)) }
+                Covers.why(ranked, test = !s.mainnet)?.let { why -> Column(Modifier.padding(top = 12.dp, bottom = 2.dp)) { Label(if (s.mainnet) "Which of your coins covers it" else "Which of your test coins covers it", Mint); Small(why, Paper, Modifier.padding(top = 3.dp)) }
                     Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(1.dp).background(Line)) }
                 shown.forEachIndexed { i, c ->
                     val each = c.price[p.currency]!!; val n = p.amount / each; val ch = c.change[p.currency]; val mv = moves[c.id]
@@ -99,8 +99,8 @@ fun PriceScreen(s: UiState, vm: MainViewModel, host: ComponentActivity, onSplit:
                         Column(Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) { Num("${coins(n)} ${c.symbol.uppercase()}", 19.sp, modifier = Modifier.weight(1f, fill = false))
                                 if (cv != null) { Spacer(Modifier.width(8.dp)); if (cv.covers) Badge("Covers it", Up) else Badge("Short by ${coins(cv.shortBy)}", Down) } }
-                            if (cv != null) { Small("You hold ${coins(cv.have)} $unit" + (if (c.id == "solana") " · the network fee is counted" else "")); Meter(cv.part, Modifier.padding(top = 5.dp, bottom = 4.dp).fillMaxWidth(), fill = if (cv.covers) Up else Down) }
-                            Small(listOfNotNull(c.name.takeIf { !it.equals(c.symbol, true) }, if (c.id in heldIds && cv == null) "in your wallet" else null, ch?.takeIf { !steady }?.let { "${Trends.pct(it)} today" }).joinToString(" · "))
+                            if (cv != null) { Small("You hold ${coins(cv.have)} $unit" + (if (c.id == "solana") " · fee counted" else ""), maxLines = 1); Meter(cv.part, Modifier.padding(top = 5.dp, bottom = 4.dp).fillMaxWidth(), fill = if (cv.covers) Up else Down) }
+                            listOfNotNull(c.name.takeIf { !it.equals(c.symbol, true) }, if (c.id in heldIds && cv == null) "in your wallet" else null, ch?.takeIf { !steady }?.let { "${Trends.pct(it)} today" }).takeIf { it.isNotEmpty() }?.let { Small(it.joinToString(" · ")) }
                             // What paying in this coin means: a digital dollar holds its value; a coin that moved a lot today may be worth more or less tomorrow.
                             if (steady) Small("Holds its value: a digital dollar", Up) else if (moved >= 8) Small("Moved ${"%.0f".format(moved)}% today: this amount may be worth more or less tomorrow", Down)
                             // A week and a month, from CoinGecko, in the money of the price.
