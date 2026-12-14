@@ -23,70 +23,60 @@
   {
    "id": "camera",
    "kind": "phone",
-   "label": "Android emulator · its virtual camera, our menu poster on the wall",
    "text": "Point the camera at a menu. One look reads the prices and the pay code together, on the device: no picture is uploaded.",
    "say": "Point the camera at a menu. One look reads the prices and the pay code together, on the device. No picture is uploaded."
   },
   {
    "id": "campay",
    "kind": "phone",
-   "label": "Android emulator · Solana Mobile's Fake Wallet · devnet",
    "text": "Tap Review, then Pay. The wallet approves, and Solana confirms it in three seconds.",
    "say": "Tap review, then pay. The wallet approves, and Solana confirms it in three seconds."
   },
   {
    "id": "sample",
    "kind": "phone",
-   "label": "Android emulator · version 2.1.1 release build",
    "text": "No menu to hand? Try the sample menu. A picture of our test card goes through the same reader as your own photos: one pay code, five prices.",
    "say": "No menu to hand? Try the sample menu. A picture of our test card goes through the same reader as your own photos: one pay code, five prices."
   },
   {
    "id": "price",
    "kind": "phone",
-   "label": "Android emulator · live CoinGecko prices",
    "text": "Tap a price. Price Lens shows it in SOL at CoinGecko's live price, and what the same price cost in SOL a month ago.",
    "say": "Tap a price. Price Lens shows it in sol at CoinGecko's live price, and what the same price cost in sol a month ago."
   },
   {
    "id": "covers",
    "kind": "phone",
-   "label": "Android emulator · a devnet test wallet",
    "text": "With a wallet connected, each coin you hold says whether it covers the price, or how much it is short. CoinGecko's data decides the order.",
    "say": "With a wallet connected, each coin you hold says whether it covers the price, or how much it is short. CoinGecko's data decides the order."
   },
   {
    "id": "trial",
    "kind": "phone",
-   "label": "Android emulator · Solana Mobile's Fake Wallet · devnet",
    "text": "New here? Try a test payment. It pays Corner Cafe, a demo shop we hold, in devnet play money. Connect a wallet.",
    "say": "New here? Try a test payment. It pays Corner Cafe, a demo shop we hold, in dev-net play money. Connect a wallet."
   },
   {
    "id": "testsol",
    "kind": "phone",
-   "label": "Android emulator · Solana Mobile's Fake Wallet · devnet",
    "text": "This wallet was empty, so Price Lens sends it test SOL by itself. Every check has its own line: the shop, the price from CoinGecko, the fee.",
    "say": "This wallet was empty, so Price Lens sends it test sol by itself. Every check has its own line: the shop, the price from CoinGecko, the fee."
   },
   {
    "id": "pay",
    "kind": "phone",
-   "label": "Android emulator · Solana Mobile's Fake Wallet · devnet",
    "text": "Pay, approve, done: confirmed in two seconds, with a receipt that links to the payment itself.",
    "say": "Pay, approve, done. Confirmed in two seconds, with a receipt that links to the payment itself."
   },
   {
    "id": "watch",
    "kind": "phone",
-   "label": "Android emulator · version 2.1.1 release build",
    "text": "Saving for something? Watch its price, and see whether it gets cheaper or dearer for someone holding SOL.",
    "say": "Saving for something? Watch its price, and see whether it gets cheaper or dearer for someone holding sol."
   },
   {
    "id": "split",
    "kind": "phone",
-   "label": "Android emulator · version 2.1.1 release build",
    "text": "Or split a bill. Each friend gets a Solana Pay code for an exact share, ticked off when it is paid.",
    "say": "Or split a bill. Each friend gets a Solana Pay code for an exact share, ticked off when it is paid."
   },
