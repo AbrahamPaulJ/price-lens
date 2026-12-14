@@ -60,5 +60,5 @@ see which of your coins covers a price. Clearer price and pay screens.
 ## For the reviewer
 
 The app starts on Solana's devnet with play money, so it can be tried without spending anything: on Home tap "Try a test payment", connect a
-wallet and pay (the app sends an empty test wallet its test SOL). The app holds no keys and no
+wallet and pay (the app sends an empty test wallet its test SOL, once an hour per wallet). The app holds no keys and no
 funds: each payment is approved in the user's own wallet through Mobile Wallet Adapter.
