@@ -10,6 +10,9 @@ export const EXAMPLES = [
   { label: "Dinner for three in Sydney, A$45", amount: "45", cur: "aud" },
 ];
 
+/** A made-up menu on the page, so the app's camera has prices to read next to the pay code. The same formats as our test card. */
+export const MENU: [string, string][] = [["Flat white", "$6.50"], ["Croissant", "A$5.20"], ["Pizza", "\u20ac12,90"], ["Ramen", "\u00a51,200"]];
+
 export const SHOP = "EetaVutrfKEXeY9zoxinmLjTL1uyBLQXm1bEQKohx1Cb";
 export const PRICE = 1_000_000; // 0.001 SOL in lamports
 export const DEVNET = "https://api.devnet.solana.com";
@@ -137,9 +140,13 @@ a{color:var(--accent)}
 .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
 .small{font-size:.9rem;color:var(--soft)}
 .shop{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
-@media (max-width:700px){.shop{grid-template-columns:1fr}.qr{max-width:320px;margin:0 auto}}
+@media (max-width:700px){.shop{grid-template-columns:1fr}.left{max-width:320px;margin:0 auto;width:100%}}
 .qr{background:#fff;border-radius:12px;padding:6px;width:100%}
 .qr svg{display:block;width:100%;height:auto}
+.menu{background:#fff;color:#1b1b1f;border-radius:12px;padding:14px 18px;margin-top:14px}
+.menu-h{font-weight:700;font-size:1.15rem;margin:0 0 8px}
+.menu .item{display:flex;justify-content:space-between;gap:16px;font-size:1.2rem;margin:0 0 3px}
+.menu .small{color:#5d5d66;margin:8px 0 0}
 ol{padding-left:1.2em;margin:8px 0 14px}
 li{margin:0 0 6px}
 .code{display:flex;gap:8px;align-items:stretch;margin:10px 0}
@@ -211,7 +218,14 @@ footer{margin-top:28px}
 </div>
 
 <section class="shop" aria-labelledby="shop">
+<div class="left">
 <figure class="qr" style="margin:0">${qrSvg(link)}<figcaption>Scan this code with Price Lens</figcaption></figure>
+<div class="menu" aria-label="Corner Cafe's menu, for the app's camera">
+<p class="menu-h">Corner Cafe menu</p>
+${MENU.map(([what, price]) => `<p class="item"><span>${esc(what)}</span><b>${esc(price)}</b></p>`).join("\n")}
+<p class="small">Made-up prices for the camera to read: point Price Lens at them and tap one.</p>
+</div>
+</div>
 <div>
 <h2 id="shop">Corner Cafe, a test shop: pay it with the app</h2>
 <p>Corner Cafe sells a test espresso for 0.001 SOL. This square is its Solana Pay code: scan it with Price Lens, pay, and this page turns green when the payment lands on Solana.</p>

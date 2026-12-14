@@ -85,6 +85,7 @@ test("/ is an HTML page with a fresh QR code, the app link and CoinGecko's credi
   assert.match(terms.headers.get("content-type") ?? "", /^text\/plain/);
   for (const s of ["terms of use", "never holds your money or your keys", "up to US$50 a payment", "MIT licence", "Powered by Coingecko API"]) assert.ok(text.includes(s), s);
   assert.ok(html.includes('href="/terms"') && !text.includes("\u2014"));
+  for (const s of ["Corner Cafe menu", "<b>$6.50</b>", "<b>A$5.20</b>", "<b>\u20ac12,90</b>", "<b>\u00a51,200</b>", "Made-up prices"]) assert.ok(html.includes(s), s); // prices for the camera, beside the code
   assert.equal(html.includes("Pay a code"), false); // a button the app no longer has (2.0 has one camera for prices and codes)
 });
 

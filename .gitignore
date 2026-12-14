@@ -23,3 +23,5 @@ research/session-*/cards.html
 # Working notes (plans, run sheets, audit and emulator shots): local only
 notes/overhaul-*
 notes/session-*
+
+**/__pycache__/

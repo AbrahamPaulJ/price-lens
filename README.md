@@ -14,13 +14,13 @@ Price Lens starts on **devnet**: play money, nothing real is spent.
 
 | Step | What you do | What you should see |
 |---|---|---|
-| 1 | Install the APK. No devnet wallet? Install Solana Mobile's [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) (`fakewallet-v1-release.apk`) too | Home: one SOL in your money, a scan button, live prices |
-| 2 | Tap an example price ("$6.50 coffee"), or **Type** one | The price in SOL, USDC and SKR, with today's change, the week and the month |
-| 3 | Open [the test shop](https://price-lens.longtail-apps.workers.dev) on a laptop. In the app tap **Scan a price or a pay code** and point at its code | A card for Corner Cafe with **Review**. Nothing opens until you tap |
-| 4 | Tap **Review**, then **Connect a wallet**. Empty wallet? Tap **Get test SOL** | 0.05 devnet SOL from Price Lens's own tap; the pay screen with each check on its own line |
+| 1 | Install the APK. No devnet wallet? Install Solana Mobile's [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) (`fakewallet-v1-release.apk`) too | A welcome screen once (check your currency, tap **Start**), then Home: one SOL in your money, a scan button, live prices |
+| 2 | Tap an example price under "Nothing to scan? Try one" (a coffee in your own money, a pizza in euros, ramen in yen), or **Type** one | The price in SOL, USDC and SKR, with today's change, the week and the month |
+| 3 | Open [the test shop](https://price-lens.longtail-apps.workers.dev) on a laptop. In the app tap **Scan a price or a pay code** and point at its code and the menu beside it | A card for Corner Cafe with **Review**, and the menu's prices listed. Nothing opens until you tap |
+| 4 | Tap **Review**, then **Connect a wallet**. If the wallet holds too little, tap **Get test SOL (free, play money)** | 0.05 devnet SOL from Price Lens's own tap; the pay screen with each check on its own line |
 | 5 | Tap **Pay** and approve in your wallet | A receipt with a Solscan link; the web page turns to **Paid**. Ours: [PgnuLxh2…VCzHTL](https://solscan.io/tx/PgnuLxh2s5DQXfGxe5amEa6ZQ3h2Fx7o9PB3LX65ahyLr8FB52v78GZXKsLkev5Y71BwHAfezWEcvddMQVCzHTL?cluster=devnet) |
 
-Fake Wallet shows Price Lens as unverified, by its GitHub address: that is expected, and [Honest limits](#honest-limits) says why. Wallets tried: Solflare and Fake Wallet sign and send; Phantom's email-login build never showed its approval sheet.
+Fake Wallet shows "Verification failed" for Price Lens, which names its GitHub address: that is expected, and [Honest limits](#honest-limits) says why. Wallets tried: Solflare and Fake Wallet sign and send; Phantom's email-login build never showed its approval sheet.
 
 | Live | A sample or a demo, and labelled as one |
 |---|---|
@@ -65,9 +65,9 @@ Screenshots: version 2.0.0 on an Android emulator, 13 December 2026, live CoinGe
 ## A longer walk through the app
 
 1. Install [the APK from the latest release](https://github.com/AbrahamPaulJ/price-lens/releases/latest) (2.0.1 or newer; signed, arm64, Android 8 or newer; SHA-256 beside it), and Solana Mobile's test wallet [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) (`fakewallet-v1-release.apk`) if you don't have a devnet wallet.
-2. Open Price Lens. On Home, tap one of the example prices ("$6.50 coffee"), or **Type** and enter one: you see it in SOL, USDC and SKR (and BTC, ETH, BONK and JUP under "more coins"), with today's change, the week and the month.
+2. Open Price Lens. The first time, a welcome screen asks you to check your currency: tap **Start**. On Home, tap one of the example prices (a coffee in your own money, a pizza in euros, ramen in yen), or **Type** and enter one: you see it in SOL, USDC and SKR (and BTC, ETH, BONK and JUP under "more coins"), with today's change, the week and the month.
 3. Tap **Scan a price or a pay code** and allow the camera. One camera looks for both: each price it reads is outlined and listed, and a Solana Pay code gets a card with **Review**. Nothing opens until you tap. **Photo** reads a picture from your gallery the same way.
-4. Tap **Connect a wallet**, then scan a Solana Pay QR (or open any `solana:` link) and tap **Review**. If your test wallet is empty, tap **Get test SOL**: Price Lens's own tap sends 0.05 devnet SOL.
+4. Tap **Connect a wallet**, then scan a Solana Pay QR and tap **Review** (a `solana:` link opens the pay screen directly). If your test wallet is empty, tap **Get test SOL**: Price Lens's own tap sends 0.05 devnet SOL.
 5. Tap **Pay** and approve in your wallet. You get a receipt, and the payment is kept under **Activity**, in your money; tap it later and Price Lens asks Solana where the payment stands.
 
 Price Lens starts on **devnet**: play money, nothing real is spent. **No shop? Open [price-lens.longtail-apps.workers.dev](https://price-lens.longtail-apps.workers.dev) on a laptop:** its Corner Cafe test code is fresh for each visit, and the page turns to **Paid** when your phone pays it.
