@@ -22,12 +22,29 @@ export default {
     if (url.pathname === "/.well-known/assetlinks.json") return new Response(JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
       target: { namespace: "android_app", package_name: "com.price_lens", sha256_cert_fingerprints: ["1D:E9:F1:63:9B:20:E8:C6:AD:0B:A3:E1:76:F8:3F:D4:2C:4A:6F:49:89:2E:0B:5E:BF:CC:63:8B:9E:CF:76:7E"] } }]), { headers: { "content-type": "application/json" } });
     if (url.pathname === "/favicon.png" || url.pathname === "/favicon.ico") return new Response(Uint8Array.from(atob(FAVICON), (c) => c.charCodeAt(0)), { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
+    if (url.pathname === "/terms") return new Response(TERMS, { headers: { "content-type": "text/plain; charset=utf-8" } });
     if (url.pathname === "/privacy") return new Response(PRIVACY, { headers: { "content-type": "text/plain; charset=utf-8" } });
     if (url.pathname === "/" || url.pathname === "/index.html") return new Response(page(newReference()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     return new Response("Not found. Price Lens: https://price-lens.longtail-apps.workers.dev/ Powered by Coingecko API: https://www.coingecko.com/en/api", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
   },
 };
 export { cache };
+
+const TERMS = `Price Lens terms of use
+
+What it is: Price Lens is a free Android app that reads a price with the camera, shows what it costs in crypto at CoinGecko's price, and builds a Solana payment for your own wallet app to approve. Its source code is public under the MIT licence: https://github.com/AbrahamPaulJ/price-lens
+Your wallet, your keys: Price Lens never holds your money or your keys. Every payment is shown to you and approved by you in your wallet app. A payment that Solana has confirmed cannot be undone by Price Lens.
+Test money first: the app starts on devnet, Solana's test network, where SOL and USDC are play money with no value. Real SOL or real USDC is spent only after you turn on "Real money" in Settings, and then up to US$50 a payment.
+Prices: amounts are worked out from CoinGecko's prices at that moment and held for one minute. They are not an exchange quote and can differ from what a shop or an exchange would give you. Check the amount and the address on the pay screen and in your wallet before you approve.
+The test shop: "Corner Cafe" on this site is a demo wallet the Price Lens team holds. It sells nothing. Pay it with devnet play money only.
+Not advice: nothing in the app or on this site is financial, tax or legal advice. The lines about how a coin moved say what happened, not what will.
+No warranty: the app and this site are provided as they are, without warranty of any kind, as the MIT licence says. Use them at your own risk, and only where using crypto is lawful for you.
+Fair use: do not use the app or this site to break the law, and do not overload the server or its test tap.
+Changes: these terms may change with a new version of the app; this page always shows the current text.
+Privacy: https://price-lens.longtail-apps.workers.dev/privacy
+Contact: open an issue at https://github.com/AbrahamPaulJ/price-lens/issues
+Powered by Coingecko API: https://www.coingecko.com/en/api
+`;
 
 const PRIVACY = `Price Lens privacy
 

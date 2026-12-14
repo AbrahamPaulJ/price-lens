@@ -81,6 +81,10 @@ test("/ is an HTML page with a fresh QR code, the app link and CoinGecko's credi
   assert.equal(icon.headers.get("content-type"), "image/png");
   assert.deepEqual([...new Uint8Array(await icon.arrayBuffer()).slice(0, 4)], [0x89, 0x50, 0x4e, 0x47]); // a real PNG
   assert.equal(html.includes("\u2014"), false);
+  const terms = await worker.fetch(new Request("http://x/terms"), { COINGECKO_API_KEY: "" }), text = await terms.text();
+  assert.match(terms.headers.get("content-type") ?? "", /^text\/plain/);
+  for (const s of ["terms of use", "never holds your money or your keys", "up to US$50 a payment", "MIT licence", "Powered by Coingecko API"]) assert.ok(text.includes(s), s);
+  assert.ok(html.includes('href="/terms"') && !text.includes("\u2014"));
   assert.equal(html.includes("Pay a code"), false); // a button the app no longer has (2.0 has one camera for prices and codes)
 });
 

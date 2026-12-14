@@ -189,6 +189,7 @@ footer{margin-top:28px}
 <a class="btn" href="https://github.com/AbrahamPaulJ/price-lens/releases/latest">Get the app for Android</a>
 <a href="https://github.com/AbrahamPaulJ/price-lens#readme">How it works</a>
 <a href="/privacy">Privacy</a>
+<a href="/terms">Terms</a>
 </div>
 <p class="small">Not on Google Play yet: the button opens the install file (an APK) on GitHub, with its fingerprint to check it. You also need a Solana wallet app, such as Solflare. No iPhone version yet. No Android phone? Try the box on this page.</p>
 </div>
