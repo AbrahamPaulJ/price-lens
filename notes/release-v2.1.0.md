@@ -1,3 +1,5 @@
+**Superseded by 2.1.1. Do not install 2.1.0: it closes at once on every start after a wallet has been connected (found Dec 15 2026, fixed in 2.1.1).**
+
 **2.1.0: try a payment with no money and no second screen, and see which of your coins covers a price.**
 
 - **Try a test payment, from Home.** A new card, "New here? Try it with no money", opens the pay screen for Corner Cafe: Price Lens's own demo shop, a devnet wallet the team holds (the screen says so). The code comes from our server (`/api/cafe`, the same link the test shop page shows) and is opened only if it is a devnet SOL payment of at most 0.01 SOL. Connect a devnet wallet and, if it holds too little, **Price Lens sends it 0.05 test SOL by itself** (once per wallet per app run; our tap allows one gift an hour per wallet). Then Pay, approve in the wallet, and the receipt shows Solana's confirmation. Play money throughout.
