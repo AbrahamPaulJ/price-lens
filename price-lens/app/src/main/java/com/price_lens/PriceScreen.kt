@@ -60,28 +60,47 @@ fun PriceScreen(s: UiState, vm: MainViewModel, host: ComponentActivity, onSplit:
                 // Spend or hold, over a month: what this price cost in SOL at the start of CoinGecko's 30-day chart against today (CoinGecko's daily SOL price).
                 s.trend?.takeIf { it.currency == p.currency }?.let { t -> Trends.month(p.amount, t.solMonth, vm.price("solana", p.currency))?.let { (at, then, now) ->
                     Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Small("${day(at)}: ${coins(then)} SOL · today: ${coins(now)} SOL", OnTag, Modifier.weight(1f)); Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Small("${day(at)}: ${coins(then)} SOL · today: ${coins(now)} SOL", OnTag)
+                            Trends.monthWords(then, now, day(at))?.let { Small(it.replaceFirstChar { c -> c.uppercase() }, if (now > then * 1.005) TagDown else if (now < then * 0.995) TagUp else TagDim) }
+                        }
+                        Spacer(Modifier.width(8.dp))
                         Sparkline(t.solMonth.map { p.amount / it.second }, TagDim)
                     }
                 } }
-                watched?.let { w -> Watches.change(w, vm.price("solana", w.currency))?.let { Small("Watching since ${day(w.at)}. In SOL it ${Watches.words(it).let { x -> if (x == "the same") "costs the same as then" else "is $x than then" }}.", if (it <= -0.5) TagUp else if (it >= 0.5) TagDown else TagDim, Modifier.padding(top = 6.dp)) } }
             }
+            // The watch is its own story (since the day you saved it), so it sits under the tag, apart from the month.
+            watched?.let { w -> Watches.change(w, vm.price("solana", w.currency))?.let { pct ->
+                Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) { Ic(Icons.Bell, Mint, 15.dp); Spacer(Modifier.width(8.dp))
+                    Small("Your watch, since ${day(w.at).let { d -> if (d == "today") "earlier today" else d }}: " + Watches.words(pct).let { x -> if (x == "the same") "it costs the same in SOL as when you saved it." else "$x in SOL than when you saved it." }, if (pct <= -0.5) Up else if (pct >= 0.5) Down else Dim) }
+            } }
             val moves = s.trend?.takeIf { it.currency == p.currency }?.coins.orEmpty()
             val heldIds = s.held.map { it.id }.toSet()
             val list = s.rates?.coins.orEmpty().filter { it.price[p.currency] != null }.sortedWith(compareBy({ it.id != "solana" }, { it.id != Tokens.USDC_ID }, { it.id !in heldIds }, { !it.symbol.equals("SKR", true) }))
-            val first = list.filter { it.id == "solana" || it.id == Tokens.USDC_ID || it.id in heldIds || it.symbol.equals("SKR", true) }
-            val shown = if (more) list else first
+            // With a wallet connected: which of your coins covers this price, best first (Covers.rank: enough of it, not a small
+            // coin, the steadier 30 days). SOL and USDC always get an answer; other coins only when the wallet holds them.
+            val have = if (s.address == null) emptyMap() else Covers.holdings(s.mainnet, s.solBalance, s.held, s.devnetUsdc)
+            val ranked = Covers.rank(list.mapNotNull { c -> have[c.id]?.let { h -> Covers.of(c.id, c.symbol, h, p.amount, c.price[p.currency], moves[c.id]?.change30d, s.depth[c.id]?.small == true) } })
+            val cover = ranked.associateBy { it.id }
+            val order = ranked.map { it.id }
+            val sorted = if (ranked.isEmpty()) list else list.sortedBy { c -> order.indexOf(c.id).let { if (it < 0) Int.MAX_VALUE else it } }
+            val first = sorted.filter { it.id == "solana" || it.id == Tokens.USDC_ID || it.id in heldIds || it.id in cover || it.symbol.equals("SKR", true) }
+            val shown = if (more) sorted else first
             Panel(pad = 0.dp) { Column(Modifier.padding(horizontal = 14.dp)) {
                 if (list.isEmpty()) ListRow(if (s.rates == null) "Getting CoinGecko's prices…" else "CoinGecko has no price in ${p.currency.uppercase()} right now", first = true)
+                Covers.why(ranked)?.let { why -> Column(Modifier.padding(top = 12.dp, bottom = 2.dp)) { Label(if (s.mainnet) "Which of your coins covers it" else "Which of your test coins covers it", Mint); Small(why, Paper, Modifier.padding(top = 3.dp)) }
+                    Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(1.dp).background(Line)) }
                 shown.forEachIndexed { i, c ->
                     val each = c.price[p.currency]!!; val n = p.amount / each; val ch = c.change[p.currency]; val mv = moves[c.id]
                     val steady = c.id == Tokens.USDC_ID; val moved = ch?.let { abs(it) } ?: 0.0
-                    val usdLine = p.currency.equals("usd", ignoreCase = true)
+                    val usdLine = p.currency.equals("usd", ignoreCase = true); val cv = cover[c.id]; val unit = (if (!s.mainnet && cv != null) "test " else "") + c.symbol.uppercase()
                     Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                         CoinMark(c.id, c.symbol); Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Num("${coins(n)} ${c.symbol.uppercase()}", 19.sp)
-                            Small(listOfNotNull(c.name.takeIf { !it.equals(c.symbol, true) }, if (c.id in heldIds) "in your wallet" else null, ch?.takeIf { !steady }?.let { "${Trends.pct(it)} today" }).joinToString(" · "))
+                            Row(verticalAlignment = Alignment.CenterVertically) { Num("${coins(n)} ${c.symbol.uppercase()}", 19.sp, modifier = Modifier.weight(1f, fill = false))
+                                if (cv != null) { Spacer(Modifier.width(8.dp)); if (cv.covers) Badge("Covers it", Up) else Badge("Short by ${coins(cv.shortBy)}", Down) } }
+                            if (cv != null) { Small("You hold ${coins(cv.have)} $unit" + (if (c.id == "solana") " · the network fee is counted" else "")); Meter(cv.part, Modifier.padding(top = 5.dp, bottom = 4.dp).fillMaxWidth(), fill = if (cv.covers) Up else Down) }
+                            Small(listOfNotNull(c.name.takeIf { !it.equals(c.symbol, true) }, if (c.id in heldIds && cv == null) "in your wallet" else null, ch?.takeIf { !steady }?.let { "${Trends.pct(it)} today" }).joinToString(" · "))
                             // What paying in this coin means: a digital dollar holds its value; a coin that moved a lot today may be worth more or less tomorrow.
                             if (steady) Small("Holds its value: a digital dollar", Up) else if (moved >= 8) Small("Moved ${"%.0f".format(moved)}% today: this amount may be worth more or less tomorrow", Down)
                             // A week and a month, from CoinGecko, in the money of the price.

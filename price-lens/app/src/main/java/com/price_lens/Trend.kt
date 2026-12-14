@@ -55,6 +55,14 @@ object Trends {
         return Triple(t, amount / then, amount / now)
     }
 
+    /** The same price in SOL then and now, in plain words: "42% dearer in SOL than on Nov 15", "9% cheaper in SOL than on
+     *  Nov 15", "costs the same in SOL as on Nov 15". [day] is how the first day of the month is written. */
+    fun monthWords(then: Double, now: Double, day: String): String? {
+        if (then <= 0 || now <= 0) return null
+        val pct = (now - then) / then * 100
+        return when { pct >= 0.5 -> "%.0f%% dearer in SOL than on %s".format(pct, day); pct <= -0.5 -> "%.0f%% cheaper in SOL than on %s".format(-pct, day); else -> "costs the same in SOL as on $day" }
+    }
+
     /** SOL's price at [t] (unix seconds), read off the month's line between the two days around it. Null outside the month. */
     fun at(month: List<Pair<Long, Double>>, t: Long): Double? {
         if (month.size < 2 || t < month.first().first || t > month.last().first) return null

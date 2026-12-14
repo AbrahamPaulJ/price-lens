@@ -17,8 +17,8 @@ android {
         applicationId = "com.price_lens"
         minSdk = 26
         targetSdk = 37
-        versionCode = 10
-        versionName = "2.0.1"
+        versionCode = 11
+        versionName = "2.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SERVER", "\"https://price-lens.longtail-apps.workers.dev\"")

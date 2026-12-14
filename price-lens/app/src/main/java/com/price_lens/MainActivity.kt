@@ -91,6 +91,9 @@ fun App(s: UiState, vm: MainViewModel, host: ComponentActivity) {
     val photo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) readPhoto(context, u) { text, codes -> vm.sawPhoto(text, codes) } }
     val pickPhoto = { photo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     val closeScan = { scanning = false; vm.clearScan() }
+    // "Try a sample menu": the bundled picture of our test card goes through the same reader as a picked photo. Its pay code is a
+    // devnet one, so it is left out when real money is on.
+    val sample = { val real = s.mainnet; sampleMenu(context)?.let { u -> readPhoto(context, u) { text, codes -> vm.sawPhoto(text, if (real) emptyList() else codes, sample = true) } }; Unit }
 
     when {
         !s.welcomed -> Welcome(s, { choosing = true }) { vm.welcomed() }
@@ -100,11 +103,13 @@ fun App(s: UiState, vm: MainViewModel, host: ComponentActivity) {
         s.picked != null && s.showMine -> GetPaidScreen(s, vm)
         s.picked != null && !s.seeking -> PriceScreen(s, vm, host, onSplit = { splitting = true })
         scanning || s.seeking -> ScanScreen(s, vm, onClose = { if (s.seeking) vm.seekCode(false) else closeScan() }, onType = { typing = TypeFor.Price }, onPhoto = pickPhoto, onMoney = { choosing = true })
-        settings -> SettingsScreen(s, vm, host, onMoney = { choosing = true }) { settings = false }
+        settings -> SettingsScreen(s, vm, host, onMoney = { choosing = true }, onSample = sample) { settings = false }
         else -> Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f)) {
-                if (tab == Tab.Home) Home(s, vm, host, onScan = { scanning = true }, onType = { typing = it }, onPhoto = pickPhoto, onSettings = { settings = true }, onAll = { tab = Tab.Activity })
+                if (tab == Tab.Home) Home(s, vm, host, onScan = { scanning = true }, onType = { typing = it }, onPhoto = pickPhoto, onSample = sample, onSettings = { settings = true }, onAll = { tab = Tab.Activity })
                 else ActivityScreen(s, vm)
+                // The list fades out above the bar, so no line of it is cut in half beside the scan button.
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(40.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Ink))))
             }
             BottomBar(tab, { tab = it }) { scanning = true }
             BackHandler(tab != Tab.Home) { tab = Tab.Home }
@@ -180,13 +185,21 @@ fun MoneySheet(s: UiState, title: String, close: () -> Unit, pick: (String) -> U
 /** What a picked or shared photo held: its prices, and its QR code if it has one. */
 @Composable
 fun PhotoSheet(s: UiState, p: PhotoFound, vm: MainViewModel) = Sheet({ vm.closePhoto() }) {
-    Num("In this photo", 22.sp); Spacer(Modifier.height(10.dp))
+    Num(if (p.sample) "In the sample menu" else "In this photo", 22.sp); Spacer(Modifier.height(if (p.sample) 4.dp else 10.dp))
+    if (p.sample) { Small("Our own test card, not a real cafe. It was read on this phone just now, the way Photo reads your own pictures."); Spacer(Modifier.height(10.dp)) }
     p.code?.let { CodeCard(it, s) { a -> vm.review(a) }; Spacer(Modifier.height(10.dp)) }
     if (p.prices.isNotEmpty()) {
         Label("${p.prices.size} ${if (p.prices.size == 1) "price" else "prices"} found · tap one"); Spacer(Modifier.height(8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { p.prices.forEach { x -> PriceChip(x, s) { vm.pick(x) } } }
     }
 }
+
+/** The bundled sample menu (a picture of our test card) as a file the photo reader can open; copied out of the app once. */
+fun sampleMenu(context: android.content.Context): Uri? = runCatching {
+    val f = java.io.File(context.cacheDir, "sample-menu.png")
+    if (!f.exists() || f.length() == 0L) context.resources.openRawResource(R.raw.sample_menu).use { i -> f.outputStream().use { o -> i.copyTo(o) } }
+    Uri.fromFile(f)
+}.getOrNull()
 
 /** A price found by the camera or in a photo: the price, and what it is in SOL. */
 @Composable

@@ -60,7 +60,7 @@ fun TabHeader(title: String, content: @Composable RowScope.() -> Unit = {}) =
     Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Num(title, 21.sp); content() }
 
 @Composable
-fun Home(s: UiState, vm: MainViewModel, host: ComponentActivity, onScan: () -> Unit, onType: (TypeFor) -> Unit, onPhoto: () -> Unit, onSettings: () -> Unit, onAll: () -> Unit) {
+fun Home(s: UiState, vm: MainViewModel, host: ComponentActivity, onScan: () -> Unit, onType: (TypeFor) -> Unit, onPhoto: () -> Unit, onSample: () -> Unit, onSettings: () -> Unit, onAll: () -> Unit) {
     val context = LocalContext.current
     val sol = s.price("solana", s.home); val move = s.homeTrend?.takeIf { it.currency == s.home }?.coins?.get("solana")
     val today = s.rates?.coins?.firstOrNull { it.id == "solana" }?.change?.get(s.home)
@@ -107,14 +107,10 @@ fun Home(s: UiState, vm: MainViewModel, host: ComponentActivity, onScan: () -> U
             }
             s.split?.let { sp -> SplitCard(sp) { vm.openSplit(true) } }
             if (s.watches.isNotEmpty()) Section("Watching", if (s.alerts) "alerts on" else "alerts off") { Panel(pad = 0.dp) { Column(Modifier.padding(horizontal = 14.dp)) { s.watches.take(3).forEachIndexed { i, w -> WatchRow(w, s, i == 0) { vm.open(w.amount, w.currency) } } } } }
-            // A first-time user has nothing to point at: three prices to try, and the test shop.
-            if (s.history.isEmpty() && s.looked.isEmpty()) Panel {
-                Label("Nothing to scan? Try one"); Spacer(Modifier.height(10.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for ((amount, cur, what) in listOf(Triple(6.5, s.home, "coffee"), Triple(12.9, "eur", "pizza"), Triple(1200.0, "jpy", "ramen"))) Chip("${money(amount, cur)} $what") { vm.open(amount, cur) }
-                }
-                Spacer(Modifier.height(10.dp))
-                Small("Or open the test shop on a computer and point this phone at its screen: price-lens.longtail-apps.workers.dev")
+            // Someone with nothing to point at and no money to spend: the reader on a sample, and a payment in play money.
+            if (s.history.isEmpty()) TryCard(onSample) { vm.tryCafe() }
+            if (s.history.isEmpty() && s.looked.isEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((amount, cur, what) in listOf(Triple(6.5, s.home, "coffee"), Triple(12.9, "eur", "pizza"), Triple(1200.0, "jpy", "ramen"))) Chip("${money(amount, cur)} $what") { vm.open(amount, cur) }
             }
             if (s.address == null) Panel(onClick = { vm.connect(host) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) { Mark(icon = Icons.Wallet); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Bold("Connect a wallet"); Small("to pay, split a bill and get paid") }; Ic(Icons.Chevron, Dim, 18.dp) }
@@ -137,6 +133,16 @@ fun Home(s: UiState, vm: MainViewModel, host: ComponentActivity, onScan: () -> U
             } } } }
             Small("Prices: Powered by Coingecko API", modifier = Modifier.fillMaxWidth().clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.coingecko.com/en/api"))) }.padding(vertical = 6.dp), align = TextAlign.Center)
         }
+    }
+}
+
+/** What a newcomer (or a judge) can do with nothing in hand: read a sample menu, and pay the demo shop in play money. */
+@Composable
+fun TryCard(onSample: () -> Unit, onPay: () -> Unit) = Panel(pad = 0.dp, border = Mint.copy(alpha = .6f)) {
+    Column(Modifier.padding(horizontal = 14.dp)) {
+        Label("New here? Try it with no money", Mint, Modifier.padding(top = 13.dp, bottom = 2.dp))
+        ListRow("Try a sample menu", "A picture of our test card goes through the same reader as Photo", { Mark(icon = Icons.Photo) }, first = true, onClick = onSample) { Ic(Icons.Chevron, Dim, 18.dp) }
+        ListRow("Try a test payment", "Corner Cafe, our own demo shop: 0.001 test SOL on devnet. Price Lens sends your wallet the test SOL", { Mark(icon = Icons.Code, color = Ink, bg = Mint) }, onClick = onPay) { Ic(Icons.Chevron, Dim, 18.dp) }
     }
 }
 
@@ -278,7 +284,7 @@ fun Empty(icon: ImageVector, title: String, text: String) = Column(Modifier.fill
 
 /** Settings: everything the old top row of pills did, each with a line saying what it means. */
 @Composable
-fun SettingsScreen(s: UiState, vm: MainViewModel, host: ComponentActivity, onMoney: () -> Unit, close: () -> Unit) {
+fun SettingsScreen(s: UiState, vm: MainViewModel, host: ComponentActivity, onMoney: () -> Unit, onSample: () -> Unit, close: () -> Unit) {
     val context = LocalContext.current
     var leaving by remember { mutableStateOf(false) }; var real by remember { mutableStateOf(false) }; var adding by remember { mutableStateOf(false) }
     val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> vm.setAlerts(ok) }
@@ -309,6 +315,11 @@ fun SettingsScreen(s: UiState, vm: MainViewModel, host: ComponentActivity, onMon
             Panel { Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Bold("Tell me when a watched price moves 5%"); Small("Checked about every 15 minutes; Android may wait longer to save battery.") }
                 Switch(s.alerts, { on -> if (on && Build.VERSION.SDK_INT >= 33 && !Alerts.allowed(context)) notify.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.setAlerts(on) }, colors = switchColors())
+            } }
+            Label("Try it with no money", modifier = Modifier.padding(top = 6.dp))
+            Panel(pad = 0.dp) { Column(Modifier.padding(horizontal = 14.dp)) {
+                ListRow("Try a sample menu", "A picture of our test card, read like any photo", first = true, onClick = onSample) { Ic(Icons.Chevron, Dim, 16.dp) }
+                ListRow("Try a test payment", "Corner Cafe, our own demo shop: 0.001 test SOL on devnet", onClick = { vm.tryCafe() }) { Ic(Icons.Chevron, Dim, 16.dp) }
             } }
             Label("About", modifier = Modifier.padding(top = 6.dp))
             Panel(pad = 0.dp) { Column(Modifier.padding(horizontal = 14.dp)) {

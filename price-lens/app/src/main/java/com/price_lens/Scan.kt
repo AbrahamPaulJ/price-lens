@@ -11,7 +11,7 @@ data class Spot(val seen: Seen, val box: Box?)
 /** A QR code the camera read: a payment request ([ask]) or, when it is none, [say] tells the user what it is instead. */
 data class CodeSeen(val raw: String, val ask: Ask?, val say: String, val box: Box? = null)
 /** What a picked or shared photo held. */
-data class PhotoFound(val prices: List<Seen>, val code: CodeSeen?)
+data class PhotoFound(val prices: List<Seen>, val code: CodeSeen?, val sample: Boolean = false)
 
 object Scans {
     /** The aiming area, as shares of the picture: only prices inside it are read (stray small text is where misreadings

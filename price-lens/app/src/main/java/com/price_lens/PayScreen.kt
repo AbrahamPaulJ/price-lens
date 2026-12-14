@@ -41,6 +41,9 @@ private fun Check(state: Boolean?, title: String, sub: String?, first: Boolean =
         Column { Bold(title, if (state == false) Real else Paper, maxLines = 3); if (sub != null) Small(sub) }
     }
 
+/** How long ago, in plain words: "just now", "40 seconds ago", "3 minutes ago". */
+fun age(seconds: Long): String = when { seconds < 10 -> "just now"; seconds < 90 -> "$seconds seconds ago"; else -> "${seconds / 60} minutes ago" }
+
 /** What Solana takes for a plain payment, in lamports. */
 const val FEE_LAMPORTS = 5_000L
 
@@ -85,23 +88,29 @@ fun PayScreen(s: UiState, vm: MainViewModel, host: ComponentActivity) {
             // What was checked, before the wallet is asked. Each line names who did the checking.
             Panel(pad = 0.dp) { Column(Modifier.padding(horizontal = 14.dp)) {
                 var first = true
+                // A test payment says who is paid before anything else: the demo shop is the team's own wallet.
+                if (s.trial) { Check(true, "Corner Cafe is Price Lens's own demo shop", "A devnet wallet the team holds. This is a test payment in play money: nothing real is spent.", first, quiet = true); first = false }
                 // A code that asks for a coin: CoinGecko on the main network, Price Lens's own list on devnet (CoinGecko has no devnet data).
                 if (a.token != null) { Check(coin?.ok, when { coin == null -> "Checking the coin (${Tokens.short(a.token)})"; coin.ok -> "The coin is the real one"; else -> "This coin is refused" }, coin?.say, first); first = false }
                 s.payee.let { p -> val who = p?.name ?: short(a.to)
                     // Who you're paying: a Seeker Genesis Token means a real Seeker phone stands behind the address.
-                    if (p?.genesis != null) Check(true, "To $who, a Seeker phone owner", "Holds Seeker Genesis Token #${p.genesis}, which only a Seeker phone can", first)
-                    else Check(true, "To $who", if (p == null) "Checking whether a Seeker phone owner holds this address…" else "Not a Seeker phone owner's address (most shops are not)", first, quiet = true); first = false }
-                Small(a.to, modifier = Modifier.padding(start = 30.dp, bottom = 10.dp))
+                    // Who you're paying. A Seeker Genesis Token is said only when the address holds one; its absence is not news.
+                    if (p?.genesis != null) Check(true, "To $who, a Seeker phone owner", "Holds Seeker Genesis Token #${p.genesis}, which only a Seeker phone can\n${a.to}", first)
+                    else Check(true, "To $who", a.to, first, quiet = true); first = false }
                 if (a.reference.isNotEmpty() || a.memo != null) Check(true, "The shop can find your payment", listOfNotNull(if (a.reference.isNotEmpty()) "Carries the shop's reference" else null, a.memo?.let { "note \"$it\"" }).joinToString(" · "))
                 // Whether the wallet can cover it. SOL only: the phone knows the wallet's SOL, and the wallet itself checks any other coin.
                 if (q != null && s.address != null) covers(s.solBalance, q)?.let { ok -> val have = s.solBalance ?: 0L; val need = q.units + FEE_LAMPORTS
-                    Check(ok, if (ok) "Your wallet covers it" else "Not enough SOL in your wallet", "You have ${coins(have / 1e9)} ${if (s.mainnet) "SOL" else "test SOL"}; " + if (ok) "${coins((have - need) / 1e9)} left after this payment and its fee" else "this payment and its fee need ${coins(need / 1e9)}") }
+                    Check(ok, if (ok) "Your wallet covers it" else if (s.dripping) "Test SOL is on its way to your wallet" else "Not enough SOL in your wallet", "You have ${coins(have / 1e9)} ${if (s.mainnet) "SOL" else "test SOL"}" + (if (s.gifted && !s.mainnet) " (Price Lens sent you 0.05: play money)" else "") + "; " + if (ok) "${coins((have - need) / 1e9)} left after this payment and its fee" else "this payment and its fee need ${coins(need / 1e9)}") }
+                // Where the price comes from, and how old it is.
+                if (q != null) s.rates?.let { r -> val id = if (q.coin == "SOL") "solana" else Tokens.USDC_ID; val name = if (q.coin == "SOL") "SOL" else "USD Coin"
+                    s.price(id, q.currency)?.let { each -> Check(true, "Priced by CoinGecko: 1 $name = ${rate(each, q.currency)}",
+                        "CoinGecko's price, read ${age(now / 1000 - r.at)}. " + (if (q.fromCamera) "It turned ${money(q.money, q.currency)} into the ${q.coin} above." else "The code names the ${q.coin}; this is what it is in your money.") + " Held for one minute.") } }
+                // Spend now or wait: what this same payment would have cost in SOL a month ago, on CoinGecko's month of SOL.
+                if (q != null && q.coin == "SOL") listOfNotNull(s.trend, s.homeTrend).firstOrNull { it.currency == q.currency }?.let { t -> Trends.month(q.money, t.solMonth, s.price("solana", q.currency)) }?.let { (at, then, today) ->
+                    Trends.monthWords(then, today, day(at))?.let { w -> Check(true, "In SOL, this ${if (w.startsWith("costs")) w else "is $w"}", "${coins(then)} SOL then, ${coins(today)} SOL today, at CoinGecko's daily SOL price", quiet = true) } }
                 Check(true, "Network fee: 0.000005 SOL", if (s.mainnet) "Your wallet may add a little for speed" else "Paid in devnet SOL: play money", quiet = true)
             } }
-            s.message?.let { Notice(it, color = if (s.busy) Mint else Real) }
-            // Spend now or wait: what this same payment would have cost in SOL a month ago, on CoinGecko's month of SOL.
-            if (q != null && q.coin == "SOL") SolMonth(s, q.currency, extra = listOfNotNull(s.trend, s.homeTrend).firstOrNull { it.currency == q.currency }
-                ?.let { t -> Trends.month(q.money, t.solMonth, s.price("solana", q.currency)) }?.let { (at, then, now) -> "On ${day(at)} this payment would have cost ${coins(then)} SOL. Today: ${coins(now)} SOL." })
+            s.message?.let { Notice(it, color = if (s.busy || s.dripping) Mint else Real) }
         }
         Column(Modifier.fillMaxWidth().background(Ink).navigationBarsPadding().padding(16.dp, 10.dp, 16.dp, 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Small(if (s.mainnet) "Real money, up to US$${REAL_LIMIT_USD.toInt()} a payment. Your wallet shows this payment and asks you to approve it." else "Devnet: play money, nothing real is spent. Your wallet asks you to approve.",
@@ -111,11 +120,12 @@ fun PayScreen(s: UiState, vm: MainViewModel, host: ComponentActivity) {
             when {
                 s.address == null -> MainButton(if (s.mainnet) "Connect a wallet for real money" else "Connect a wallet", icon = Icons.Wallet) { vm.connect(host) }
                 s.busy -> MainButton("Approve it in your wallet…", enabled = false) {}
+                s.dripping -> MainButton("Sending you test SOL…", enabled = false) {}
                 q != null && left == 0L -> MainButton("Get a new price") { vm.newPrice() }
                 short -> MainButton("Not enough SOL to pay this", enabled = false) {}
                 else -> MainButton(if (q != null) "Pay ${if (q.coin == "SOL") coins(q.amount) else q.exact} ${q.coin}" else "Pay", enabled = q != null, bg = if (s.mainnet) Real else Mint, fg = if (s.mainnet) Color.White else Ink) { vm.pay(host) }
             }
-            if (!s.mainnet && s.address != null && (short || (s.solBalance ?: 0) < 10_000_000)) GhostButton("Get test SOL (free, play money)", Modifier.fillMaxWidth(), enabled = !s.busy) { vm.airdrop() }
+            if (!s.mainnet && s.address != null && (short || (s.solBalance ?: 0) < 10_000_000)) GhostButton("Get test SOL (free, play money)", Modifier.fillMaxWidth(), enabled = !s.busy && !s.dripping) { vm.airdrop() }
             else if (short) Small("Add SOL to this wallet, then come back: Price Lens reads the balance again when you return.", Dim, Modifier.fillMaxWidth(), align = TextAlign.Center)
         }
     }

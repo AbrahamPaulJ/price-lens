@@ -99,6 +99,13 @@ data class UiState(
     /** The bill being split, kept across restarts until the user ends it, and whether its screen is open. */
     val split: Split? = null,
     val splitOpen: Boolean = false,
+    /** The pay screen was opened by "Try a test payment": it pays Corner Cafe, the team's own demo shop, and says so. */
+    val trial: Boolean = false,
+    /** Test SOL is on its way to the wallet (devnet), and whether Price Lens has sent this wallet some since the app started. */
+    val dripping: Boolean = false,
+    val gifted: Boolean = false,
+    /** Devnet only: the wallet's test USDC (null until read). */
+    val devnetUsdc: Double? = null,
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -137,7 +144,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Debug builds only: looks at screens that need a wallet, on an emulator that has none. Nothing can be signed with it. */
     fun seedWallet(address: String) { addresses[_ui.value.mainnet] = address; useWallet(address) }
     private fun useWallet(address: String?) {
-        _ui.update { it.copy(address = address, solBalance = null, me = null) }
+        _ui.update { it.copy(address = address, solBalance = null, me = null, devnetUsdc = null, gifted = address != null && address in dripped) }
         if (address != null) { refreshHeld(address); refreshBalance(); viewModelScope.launch { val m = Seekers.of(address); _ui.update { s -> if (s.address == address) s.copy(me = m) else s } } }
     }
 
@@ -172,7 +179,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val ids = (_ui.value.rates?.coins?.map { it.id }.orEmpty() + extra()).toSet().ifEmpty { setOf("solana", Tokens.USDC_ID) }
         runCatching { Net.trend(home, ids) }.onSuccess { n -> _ui.update { s -> if (s.home == home) s.copy(homeTrend = n) else s } }
     }
-    fun refreshBalance() = viewModelScope.launch { val a = _ui.value.address ?: return@launch; runCatching { Net.balance(a) }.onSuccess { b -> _ui.update { it.copy(solBalance = b) } } }
+    fun refreshBalance() = viewModelScope.launch {
+        val a = _ui.value.address ?: return@launch; val real = _ui.value.mainnet
+        runCatching { Net.balance(a) }.onSuccess { b -> _ui.update { s -> if (s.address == a && s.mainnet == real) s.copy(solBalance = b) else s }; maybeDrip() }
+        // Devnet: the wallet's test USDC, so a price can say whether it covers it. No account yet means none.
+        if (!real) runCatching { Net.account(Tokens.ata(a, Tokens.DEVNET_USDC)).let { Tokens.account(it?.first, it?.second) }?.takeIf { it.mint == Tokens.DEVNET_USDC && it.owner == a }?.amount ?: 0L }
+            .onSuccess { u -> _ui.update { s -> if (s.address == a && !s.mainnet) s.copy(devnetUsdc = u / 1e6) else s } }
+    }
 
     fun setHome(code: String) { prefs.edit().putString("home", code).apply(); _ui.update { it.copy(home = code, spots = emptyList()) }; sightings.clear(); refreshHomeTrend() }
     fun addCoin(id: String) = viewModelScope.launch { prefs.edit().putStringSet("extra", prefs.getStringSet("extra", emptySet())!! + id).apply(); refreshRates() }
@@ -204,7 +217,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** A photo is one clear picture, so its prices show straight away, without waiting for three frames, and a QR code in it is
      *  read too. Only a payment code and no price: its pay screen opens. Otherwise a sheet shows what was found. */
-    fun sawPhoto(text: String?, codes: List<String> = emptyList()) {
+    fun sawPhoto(text: String?, codes: List<String> = emptyList(), sample: Boolean = false) {
         val found = text?.let { Prices.read(it, _ui.value.home) }.orEmpty()
         val printed = found.filter { !it.guessed }.map { it.amount }.toSet()
         val prices = found.filter { !(it.guessed && it.amount in printed) }.sortedBy { it.guessed }.take(6)
@@ -212,8 +225,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         when {
             text == null && codes.isEmpty() -> _ui.update { it.copy(photo = null, message = "That photo could not be opened.") }
             prices.isEmpty() && code == null -> _ui.update { it.copy(photo = null, message = "No price or payment code was found in that photo.") }
-            prices.isEmpty() && code?.ask != null -> { _ui.update { it.copy(photo = null) }; review(code.ask) }
-            else -> _ui.update { it.copy(photo = PhotoFound(prices, code), message = null) }
+            prices.isEmpty() && code?.ask != null && !sample -> { _ui.update { it.copy(photo = null) }; review(code.ask) }
+            else -> _ui.update { it.copy(photo = PhotoFound(prices, code, sample), message = null) }
         }
     }
     fun closePhoto() = _ui.update { it.copy(photo = null) }
@@ -274,8 +287,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** A payment link opened from another app. */
     fun sawCode(text: String) { Pay.parse(text)?.let { review(it) } }
     /** Opens the pay screen for a request the user chose (the code's card, a photo, a link). */
-    fun review(a: Ask) {
-        _ui.update { it.copy(ask = a, seeking = false, photo = null, payee = null, message = null, coin = null, quote = null, done = null) }
+    fun review(a: Ask, trial: Boolean = false) {
+        _ui.update { it.copy(ask = a, seeking = false, photo = null, payee = null, message = null, coin = null, quote = null, done = null, trial = trial) }
         checkCoin(a)
         viewModelScope.launch { val p = Seekers.of(a.to); _ui.update { s -> if (s.ask?.to == a.to) s.copy(payee = p) else s } }
     }
@@ -290,7 +303,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
     fun showMine(on: Boolean) = _ui.update { it.copy(showMine = on) }
-    fun closeAsk() = _ui.update { it.copy(ask = null, payee = null, quote = null, coin = null) }
+    fun closeAsk() = _ui.update { it.copy(ask = null, payee = null, quote = null, coin = null, trial = false) }
+
+    /** "Try a test payment": opens the pay screen for a fresh Corner Cafe code from our server, as if its QR had been scanned.
+     *  Devnet only. Corner Cafe is a demo shop wallet the Price Lens team holds; the screen says so. */
+    private var fetching = false
+    fun tryCafe() {
+        if (_ui.value.mainnet) return say("The test payment uses devnet play money. Switch to Devnet in Settings, then try again.")
+        if (fetching || _ui.value.ask != null) return
+        fetching = true; _ui.update { it.copy(message = null) }
+        viewModelScope.launch {
+            runCatching { Net.cafe() }.onSuccess { a -> if (!_ui.value.mainnet) review(a, trial = true) }
+                .onFailure { e -> say("The test shop could not be reached (${e.message ?: "no answer"}). Check the connection and try again.") }
+            fetching = false
+        }
+    }
 
     /** A code that asks for a coin is checked before any price is shown: on Solana's main network against CoinGecko (the USD Coin
      *  CoinGecko lists, at exactly the address CoinGecko gives it), on devnet against Price Lens's list (CoinGecko has no devnet data).
@@ -321,6 +348,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val sol = lamports.toDouble() / Pay.LAMPORTS
         val (m, c) = if (a.lamports == null) s.picked!!.amount to s.picked.currency else (price("solana", s.home)?.let { sol * it } ?: 0.0) to s.home
         _ui.update { it.copy(quote = Quote(lamports, m, c, price("solana", "usd")?.let { sol * it }, System.currentTimeMillis() + HOLD_MS, a.lamports == null)) }
+        maybeDrip()
     }
 
     /** A quote for a code that asks for a coin, once the coin has passed its check: exactly the code's amount, or the price the
@@ -344,10 +372,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun connect(host: ComponentActivity) = host.lifecycleScope.launch { perform(paying = false) { seeker.connect(host); null } }
     fun disconnect() = viewModelScope.launch { perform { seeker.disconnect(); _ui.update { it.copy(held = emptyList(), solBalance = null) }; null } }
 
-    fun airdrop() = viewModelScope.launch {
-        val a = _ui.value.address ?: return@launch
-        if (_ui.value.mainnet) return@launch
-        perform { Net.airdrop(a); delay(5000); refreshBalance(); "0.05 devnet SOL is on its way. It's play money." }
+    fun airdrop() { viewModelScope.launch { giveSol(auto = false) } }
+
+    /** Wallets Price Lens has sent test SOL to by itself since the app started: each is sent some once. */
+    private val dripped = mutableSetOf<String>()
+    /** A devnet wallet that holds less than the open payment needs is sent test SOL without being asked ([Trial.needsSol]). */
+    private fun maybeDrip() {
+        val s = _ui.value; val a = s.address ?: return
+        if (s.ask == null || s.busy || s.dripping) return
+        val need = s.quote?.let { if (it.coin == "SOL") it.units + Pay.FEE else Pay.FEE }
+        if (!Trial.needsSol(s.mainnet, s.solBalance, need, a in dripped)) return
+        dripped += a
+        viewModelScope.launch { giveSol(auto = true) }
+    }
+    /** 0.05 devnet SOL from Price Lens's tap (our server signs the gift, the phone sends it), then the balance is read until
+     *  it has arrived, for up to about 20 seconds. */
+    private suspend fun giveSol(auto: Boolean) {
+        val a = _ui.value.address ?: return
+        if (_ui.value.mainnet || _ui.value.dripping) return
+        val before = _ui.value.solBalance ?: 0L
+        _ui.update { it.copy(dripping = true, message = if (auto) "This test wallet has too little SOL for the payment, so Price Lens is sending it 0.05 test SOL. It's play money." else "Sending 0.05 test SOL. It's play money.") }
+        try {
+            Net.airdrop(a); dripped += a
+            var now = before
+            for (i in 0 until 14) { delay(1500); now = runCatching { Net.balance(a) }.getOrDefault(now); if (now > before) break }
+            _ui.update { s -> if (s.address == a && !s.mainnet) s.copy(solBalance = now, gifted = true, message = if (now > before) null else "0.05 test SOL is on its way. Devnet can take a minute.") else s }
+        } catch (e: Exception) { say(e.message ?: "The test SOL could not be sent. Try Get test SOL in a minute.") }
+        finally { _ui.update { it.copy(dripping = false) } }
     }
 
     /** Pays a Solana Pay code: exactly the amount held in the quote, in SOL or in the coin the code asks for (USDC, once it has
@@ -378,7 +429,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val status = confirm(sig); refreshBalance()
             if (status == "failed") { _ui.update { it.copy(ask = null, quote = null, coin = null) }; return@perform "Solana refused this payment, so it didn't go through. Only the network fee may have been charged." }
             val paid = Paid(System.currentTimeMillis() / 1000, q.money, q.currency, q.amount, ask.to, ask.label, sig, net, q.coin)
-            _ui.update { it.copy(history = listOf(paid) + it.history, ask = null, quote = null, coin = null, message = null,
+            _ui.update { it.copy(history = listOf(paid) + it.history, ask = null, quote = null, coin = null, message = null, trial = false,
                 done = Done(paid, q.exact, if (status != null) ((System.currentTimeMillis() - sent) / 1000).toInt().coerceAtLeast(1) else null)) }; saveHistory()
             null
         }
@@ -478,7 +529,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun perform(paying: Boolean = true, action: suspend () -> String?) {
         _ui.update { it.copy(busy = true, message = null) }
         try { action()?.let { say(it) } }
-        catch (e: SeekerConnectException) { say(if (!paying) "No wallet was connected (${e.code}). Install a Solana wallet such as Solflare, then try again." else if (!_ui.value.mainnet && (_ui.value.solBalance ?: 0) < 5_000_000) "The payment didn't go through. The wallet has no devnet SOL yet: tap Get test SOL, then try again." else "The wallet didn't send it (${e.code}). Nothing was spent.") }
+        catch (e: SeekerConnectException) { say(if (!paying) (if (_ui.value.mainnet) "No wallet was connected (${e.code}). Install a Solana wallet such as Solflare, then try again."
+                else "No wallet was connected (${e.code}). Price Lens asked for devnet, Solana's test network: if your wallet has a network setting, switch it to Devnet and try again. No wallet yet? Install one such as Solflare.") else if (!_ui.value.mainnet && (_ui.value.solBalance ?: 0) < 5_000_000) "The payment didn't go through. The wallet has no devnet SOL yet: tap Get test SOL, then try again." else "The wallet didn't send it (${e.code}). Nothing was spent.") }
         catch (e: Exception) { say(e.message ?: "Something went wrong.") }
         finally { _ui.update { it.copy(busy = false) } }
     }

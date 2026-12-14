@@ -89,6 +89,10 @@ object Net {
         val s = v.optJSONObject(0) ?: return null
         return if (!s.isNull("err")) "failed" else s.optString("confirmationStatus").ifEmpty { null }
     }
+    /** A fresh Corner Cafe test code from our server (devnet, a new reference each time), checked by [Trial.cafe]. */
+    suspend fun cafe(server: String = BuildConfig.SITE): Ask =
+        Trial.cafe(JSONObject(text("$server/api/cafe"))) ?: throw IllegalStateException("The test shop's code was not a small devnet payment, so it was not opened.")
+
     /** 0.05 devnet SOL (play money) from Price Lens's own tap, for wallets that have almost none. */
     suspend fun airdrop(address: String): String {
         // The server signs a gift from Price Lens's tap; the phone sends it, because Solana's devnet service doesn't answer cloud servers.
