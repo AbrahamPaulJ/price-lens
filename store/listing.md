@@ -15,7 +15,7 @@ Everything the listing needs, in one place, checked on 15 December 2026 against 
 | What's new | needed for every release | below |
 | Icon | 512 x 512, no transparency | `icon-512.png` (512 x 512, no alpha) |
 | Banner | 1200 x 600 | `banner-1200x600.png` (1200 x 600) |
-| Previews | 4 to 8 pictures or videos, all the same size as the first, 9:16 or 16:9, 1080 px or more, each picture at most 3 MB | five in `shots/`, 1080 x 1920 PNG, each under 1 MB: a real screen of the 2.1.0 release build (Android emulator, Fake Wallet, devnet) in a drawn frame under a headline; `python store/frame.py` makes them from `shots.json` |
+| Previews | 4 to 8 pictures or videos, all the same size as the first, 9:16 or 16:9, 1080 px or more, each picture at most 3 MB | five in `shots/`, 1080 x 1920 PNG, each under 1 MB: a real screen of the 2.1.1 release build (Android emulator, Fake Wallet, devnet) in a drawn frame under a headline; `python store/frame.py` makes them from `shots.json` |
 | APK | release build, release key, arm64-v8a, at most 2 GB, a key not used on Google Play | the signed APK from https://github.com/AbrahamPaulJ/price-lens/releases/latest (arm64, same key since v1.1.0, never on Google Play) |
 | App website | public, about the app | https://price-lens.longtail-apps.workers.dev |
 | Privacy policy | public link | https://price-lens.longtail-apps.workers.dev/privacy |
@@ -49,8 +49,8 @@ Prices: Powered by Coingecko API. Not financial advice.
 ## What's new (2.1.1)
 
 Try a test payment and a sample menu straight from Home, with no money and no second screen. With a wallet connected,
-see which of your coins covers a price. Clearer price and pay screens. 2.1.1 fixes a crash when opening the app again
-with a wallet remembered.
+see which of your coins covers a price. Clearer price and pay screens.
+
 
 ## Why the app asks for each permission
 
