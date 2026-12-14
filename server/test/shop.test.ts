@@ -75,12 +75,30 @@ test("/ is an HTML page with a fresh QR code, the app link and CoinGecko's credi
   const ref = html.match(/reference=([1-9A-HJ-NP-Za-km-z]+)&/)?.[1] ?? "";
   assert.ok(isReference(ref));
   assert.notEqual(ref, again.match(/reference=([1-9A-HJ-NP-Za-km-z]+)&/)?.[1]); // a new code for each visit
-  for (const s of ["https://github.com/AbrahamPaulJ/price-lens/releases/latest", 'href="/privacy"', "Powered by", "https://www.coingecko.com/en/api", "Corner Cafe, a test shop", "Get test SOL", "/api/paid?reference="]) assert.ok(html.includes(s), s);
+  for (const s of ["https://github.com/AbrahamPaulJ/price-lens/releases/latest", 'href="/privacy"', "Powered by", "https://www.coingecko.com/en/api", "Corner Cafe, a test shop", "Get test SOL", "/api/paid?reference=", "tap <b>Scan a price or a pay code</b>", "Scan with Price Lens: Scan a price or a pay code"]) assert.ok(html.includes(s), s);
   assert.equal(/<script[^>]+src=|<link[^>]+href=(?!"\/favicon\.png")|@import|url\(/i.test(html), false); // nothing loaded from elsewhere (the icon is our own)
   const icon = await worker.fetch(new Request("http://x/favicon.png"), { COINGECKO_API_KEY: "" });
   assert.equal(icon.headers.get("content-type"), "image/png");
   assert.deepEqual([...new Uint8Array(await icon.arrayBuffer()).slice(0, 4)], [0x89, 0x50, 0x4e, 0x47]); // a real PNG
   assert.equal(html.includes("\u2014"), false);
+  assert.equal(html.includes("Pay a code"), false); // a button the app no longer has (2.0 has one camera for prices and codes)
+});
+
+test("/api/cafe hands the app a fresh Corner Cafe code: the page's own link, a new reference each time", async () => {
+  const get = async () => { const r = await worker.fetch(new Request("http://x/api/cafe"), { COINGECKO_API_KEY: "" }); return { r, d: (await r.json()) as any }; };
+  const { r, d } = await get(), again = (await get()).d;
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("content-type") ?? "", /^application\/json/);
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  assert.ok(isReference(d.reference));
+  assert.notEqual(d.reference, again.reference);
+  assert.equal(d.link, payLink(d.reference)); // exactly what the front page's QR code holds
+  assert.match(d.link, new RegExp(`^solana:${SHOP}\\?amount=0\\.001&reference=${d.reference}&label=Corner%20Cafe&`));
+  assert.deepEqual({ shop: d.shop, label: d.label, lamports: d.lamports, network: d.network }, { shop: SHOP, label: "Corner Cafe", lamports: 1_000_000, network: "devnet" });
+  assert.match(d.note, /demo shop wallet the Price Lens team holds/);
+  // The reference it hands out is one /api/paid accepts, so the app (or the page) can ask whether it was paid.
+  const paid = await paidRoute(new URL("http://x/api/paid?reference=" + d.reference), async () => [], { get: async () => null, put: async () => {} });
+  assert.deepEqual(await paid.json(), { paid: false });
 });
 
 test("/ explains itself: the price box, one-tap examples that CoinGecko can price, and a script that parses", async () => {

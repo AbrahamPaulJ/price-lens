@@ -89,6 +89,14 @@ export async function paidRoute(url: URL, rpc: Rpc, cache: Cache): Promise<Respo
   }
 }
 
+/** GET /api/cafe: a fresh Corner Cafe code for the app's own "Try a test payment", so a judge with one phone needs no second screen.
+ *  The same link the front page shows; /api/paid answers for its reference. Devnet only. */
+export function cafeRoute(reference: string = newReference()): Response {
+  return new Response(JSON.stringify({ link: payLink(reference), reference, shop: SHOP, label: "Corner Cafe", lamports: PRICE, network: "devnet",
+    note: "Corner Cafe is a demo shop wallet the Price Lens team holds. Devnet money is play money." }),
+    { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+}
+
 /** The code as an SVG: dark squares on white, with a 4-square quiet zone, at any size. */
 export function qrSvg(text: string): string {
   const q = qrcode(0, "M"); q.addData(text, "Byte"); q.make();
@@ -201,14 +209,14 @@ footer{margin-top:28px}
 </div>
 
 <section class="shop" aria-labelledby="shop">
-<figure class="qr" style="margin:0">${qrSvg(link)}<figcaption>Scan with Price Lens: Pay a code</figcaption></figure>
+<figure class="qr" style="margin:0">${qrSvg(link)}<figcaption>Scan with Price Lens: Scan a price or a pay code</figcaption></figure>
 <div>
 <h2 id="shop">Corner Cafe, a test shop: pay it with the app</h2>
 <p>Corner Cafe sells a test espresso for 0.001 SOL. This square is its Solana Pay code: scan it with Price Lens, pay, and this page turns green when the payment lands on Solana.</p>
 <p class="small">It runs on <b>devnet</b>, Solana's test network: play money, nothing real is spent. The shop is a demo wallet the Price Lens team holds. Each visit makes a new code.</p>
 <ol>
 <li>Open this page on a computer, so the phone can scan the screen. <span class="small">(On your phone now? Use the box above, or come back on a computer.)</span></li>
-<li>In Price Lens (it starts on devnet), tap <b>Pay a code</b> and point the phone at this code.</li>
+<li>In Price Lens (it starts on devnet), tap <b>Scan a price or a pay code</b> and point the phone at this code. A card for Corner Cafe appears: tap <b>Review</b>.</li>
 <li>Pay with your wallet app. If it has no test SOL, Price Lens's own <b>Get test SOL</b> button gives 0.05 devnet SOL.</li>
 </ol>
 <p class="small code-label">The same code as a link, for a wallet that takes a pasted link:</p>

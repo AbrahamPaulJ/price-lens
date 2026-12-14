@@ -1,7 +1,7 @@
 // Cloudflare Worker for Price Lens. Caches answers in memory for a minute or so; a cold start just asks CoinGecko again.
 import { api, client, logo } from "./api.ts";
 import { FAVICON } from "./favicon.ts";
-import { DEVNET, newReference, page, paidRoute, rpcClient } from "./shop.ts";
+import { DEVNET, cafeRoute, newReference, page, paidRoute, rpcClient } from "./shop.ts";
 
 type Env = { COINGECKO_API_KEY: string; TAP_SECRET?: string; SOLANA_RPC?: string };
 const memory = new Map<string, { v: string; until: number }>();
@@ -15,6 +15,7 @@ export default {
     if (url.pathname === "/api/health") return new Response(JSON.stringify({ ok: true, coingecko: !!env.COINGECKO_API_KEY, tap: !!env.TAP_SECRET, network: "devnet" }), { headers: { "content-type": "application/json" } });
     // Corner Cafe on the front page: was its devnet code paid? SOLANA_RPC can point at another devnet RPC service.
     if (url.pathname === "/api/paid") return paidRoute(url, rpcClient(env.SOLANA_RPC || DEVNET), cache);
+    if (url.pathname === "/api/cafe") return cafeRoute();
     if (url.pathname === "/api/logo") return logo(client(env.COINGECKO_API_KEY), cache, url.searchParams.get("id") ?? "");
     if (url.pathname.startsWith("/api/")) return api(url, client(env.COINGECKO_API_KEY), cache, env.TAP_SECRET);
     // Lets wallets check that the Price Lens app really belongs to this site (the identity the app gives Seeker Connect).
