@@ -54,6 +54,6 @@ Every spoken or carded claim, checked against the recording, the code or the cha
 | The wallet was empty, so Price Lens sends it test SOL by itself; each check has its own line | `testsol`: "Sending you test SOL", then "Your wallet covers it ... Price Lens sent you 0.05"; `Trial.kt` |
 | Confirmed in two seconds, the receipt links to the payment | `pay`: "Solana confirmed it in 2 s", "See it on Solscan"; devnet tx TDmwGU7M...n4wmGtN7, finalized |
 | Watch a price: cheaper or dearer for someone holding SOL | `watch`: the watch sheet's own words, then Home's Watching card; `Watch.kt` |
-| Split a bill: a Solana Pay code for an exact share, ticked off when paid | `split`: "$45.00, 3 people", "Share 2 of 3, scan to pay", "0 of 2 paid"; `Split.kt` |
-| On Dec 12 this phone paid 0.0035 real SOL, approved in Solflare; it is on Solscan | `real`: the Dec 12 clip; mainnet tx 5aJLarA8...r4b9ntk, finalized |
+| Split a bill: a Solana Pay code for an exact share, ticked off when paid | `split`: "$45.00, 3 people", "Share 2 of 3, scan to pay", "0 of 2 paid"; `Split.kt`; the ticking off was seen on Dec 12 with 1.4.0 (the main README's "Split the bill" line, two devnet payments) and is held by `SplitTest` |
+| On Dec 12 a Galaxy S25 Ultra paid 0.0035 real SOL, approved in Solflare; it is on Solscan | `real`: the Dec 12 clip; mainnet tx 5aJLarA8...r4b9ntk, finalized |
 | Corner Cafe is a demo shop wallet we hold | its key is kept outside the repo (address EetaVutr...Kohx1Cb) |
