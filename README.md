@@ -6,6 +6,26 @@ For anyone who holds SOL or USDC but sees prices in dollars, euros or yen: a cof
 
 **Paid from a phone (Dec 12 2026):** 0.0035 real SOL on Solana's main network, approved in Solflare and confirmed: [5aJLarA8…r4b9ntk](https://solscan.io/tx/5aJLarA8P5e21CYZqdSoCuLk86vRpTps9bvKkbdZ4yPBLriWyjoi3HUgQqHqCf4d2wpQ6RVGNdB7j9YXLr4b9ntk); and 1.5 test USDC on devnet: [7T9wyMo7…uaiVi1m](https://solscan.io/tx/7T9wyMo7sNByJB5dSJpNsxXqa5BNUe3KX6DoCaFxa26YusMzay6YLnsXGKtUtjA1mc6na8N6SGjBuYxiuaiVi1m?cluster=devnet). Both pay Corner Cafe, a demo shop wallet the Price Lens team holds.
 
+**[Download the signed APK](https://github.com/AbrahamPaulJ/price-lens/releases/latest)** (31 MB, arm64, Android 8 or newer, SHA-256 beside it) · [the test shop on the web](https://price-lens.longtail-apps.workers.dev) · [tests](#what-was-checked-and-on-what) · [MIT licence](LICENSE)
+
+## For judges: two minutes, no money
+
+Price Lens starts on **devnet**: play money, nothing real is spent.
+
+| Step | What you do | What you should see |
+|---|---|---|
+| 1 | Install the APK. No devnet wallet? Install Solana Mobile's [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) (`fakewallet-v1-release.apk`) too | Home: one SOL in your money, a scan button, live prices |
+| 2 | Tap an example price ("$6.50 coffee"), or **Type** one | The price in SOL, USDC and SKR, with today's change, the week and the month |
+| 3 | Open [the test shop](https://price-lens.longtail-apps.workers.dev) on a laptop. In the app tap **Scan a price or a pay code** and point at its code | A card for Corner Cafe with **Review**. Nothing opens until you tap |
+| 4 | Tap **Review**, then **Connect a wallet**. Empty wallet? Tap **Get test SOL** | 0.05 devnet SOL from Price Lens's own tap; the pay screen with each check on its own line |
+| 5 | Tap **Pay** and approve in your wallet | A receipt with a Solscan link; the web page turns to **Paid**. Ours: [PgnuLxh2…VCzHTL](https://solscan.io/tx/PgnuLxh2s5DQXfGxe5amEa6ZQ3h2Fx7o9PB3LX65ahyLr8FB52v78GZXKsLkev5Y71BwHAfezWEcvddMQVCzHTL?cluster=devnet) |
+
+Fake Wallet shows Price Lens as unverified, by its GitHub address: that is expected, and [Honest limits](#honest-limits) says why. Wallets tried: Solflare and Fake Wallet sign and send; Phantom's email-login build never showed its approval sheet.
+
+| Live | A sample or a demo, and labelled as one |
+|---|---|
+| Every price, chart and coin logo (CoinGecko, through our server). Your wallet's coins. Every payment, its receipt and its fee (Solana) | Corner Cafe (a demo shop wallet the team holds). Devnet money. The example prices on Home are prices we typed in; what they cost in SOL is live |
+
 ## What you'll use it for this week (no shop needed)
 
 - **Split the bill.** Point at the total (or type it), pick how many people and SOL or USDC: each friend gets their own Solana Pay code for an exact share (the shares add up to the total to the lamport), paying your wallet. Price Lens ticks each share off when a confirmed payment pays it in full, with who paid.
@@ -36,18 +56,18 @@ CoinGecko's number is the money that leaves your wallet. It decides:
 - **Small coins you hold:** how much money their top pool holds, from CoinGecko's onchain data ("selling much of it would move the price").
 - **Spend or hold.** Under each coin: USD Coin says "Holds its value: a digital dollar"; a coin that moved 8% or more in the last 24 hours, in your money, gives that move and warns "this amount may be worth more or less tomorrow".
 
-| Home | A price in your coins | A photo: its pay code and its prices | Pay a code |
+| Home | A price in your coins | A photo: its pay code and its prices | The pay screen |
 |---|---|---|---|
 | ![Home: one SOL in your money, scan, live prices](docs/v2/02-home-first.png) | ![$24.90 is 0.429 SOL or 24.9 USDC, with the week and the month](docs/v2/05-price.png) | ![A photo of the test card: the pay code and five prices](docs/v2/12-photo.png) | ![Paying Corner Cafe 0.02 SOL: what was checked, price held](docs/v2/11-pay.png) |
 
 Screenshots: version 2.0.0 on an Android emulator, 13 December 2026, live CoinGecko prices; the photo is our test card (`research/testcard.html`); the wallet in the third and fourth is our devnet test wallet, shown by its address.
 
-## Try it in two minutes
+## A longer walk through the app
 
 1. Install [the APK from the latest release](https://github.com/AbrahamPaulJ/price-lens/releases/latest) (2.0.1 or newer; signed, arm64, Android 8 or newer; SHA-256 beside it), and Solana Mobile's test wallet [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) (`fakewallet-v1-release.apk`) if you don't have a devnet wallet.
 2. Open Price Lens. On Home, tap one of the example prices ("$6.50 coffee"), or **Type** and enter one: you see it in SOL, USDC and SKR (and BTC, ETH, BONK and JUP under "more coins"), with today's change, the week and the month.
 3. Tap **Scan a price or a pay code** and allow the camera. One camera looks for both: each price it reads is outlined and listed, and a Solana Pay code gets a card with **Review**. Nothing opens until you tap. **Photo** reads a picture from your gallery the same way.
-4. Tap **Connect wallet**, then scan a Solana Pay QR (or open any `solana:` link) and tap **Review**. If your test wallet is empty, tap **Get test SOL**: Price Lens's own tap sends 0.05 devnet SOL.
+4. Tap **Connect a wallet**, then scan a Solana Pay QR (or open any `solana:` link) and tap **Review**. If your test wallet is empty, tap **Get test SOL**: Price Lens's own tap sends 0.05 devnet SOL.
 5. Tap **Pay** and approve in your wallet. You get a receipt, and the payment is kept under **Activity**, in your money; tap it later and Price Lens asks Solana where the payment stands.
 
 Price Lens starts on **devnet**: play money, nothing real is spent. **No shop? Open [price-lens.longtail-apps.workers.dev](https://price-lens.longtail-apps.workers.dev) on a laptop:** its Corner Cafe test code is fresh for each visit, and the page turns to **Paid** when your phone pays it.
@@ -60,7 +80,9 @@ In **Settings** (the gear on Home), under Network, choose **Real money**. Safegu
 
 Only the real USDC: on the main network the CoinGecko check above; on devnet Circle's test USDC (`4zMM…ncDU`). Solana is then asked about the token's program and decimals, your balances and the shop's USDC account; the transfer is `transfer_checked`, byte for byte what `@solana/spl-token` builds.
 
-## Tested on a real phone
+## What was checked, and on what
+
+Each line says where it was seen: a real phone (Galaxy S25 Ultra), an Android emulator, or a unit test.
 
 - **Split the bill** (1.4.0, devnet): a A$45 bill split 3 ways; a friend's test wallet paid the two friends' shares ([55Nzpp9L…wxkFz](https://solscan.io/tx/55Nzpp9L2yTMnyWtNdxPgTPz5xuHqcmaXK2fnauqA6st6dNGKWzk6Xz7DphyGvKgc81fqi5ykBVquqUjhL4wxkFz?cluster=devnet), [4DdpRn1s…o2eqAb](https://solscan.io/tx/4DdpRn1swkJ21T82atepgZAqwoP6rvVzEHU9w9iynSecGJ7tZe5Aq1mxEKi8WAcmcsqnKmtYPUxrMGkuWqo2eqAb?cluster=devnet)) and Price Lens ticked both off.
 - **The website's test shop:** the phone paid its code with Fake Wallet and the page turned to Paid ([PgnuLxh2…VCzHTL](https://solscan.io/tx/PgnuLxh2s5DQXfGxe5amEa6ZQ3h2Fx7o9PB3LX65ahyLr8FB52v78GZXKsLkev5Y71BwHAfezWEcvddMQVCzHTL?cluster=devnet)).
@@ -69,7 +91,7 @@ Only the real USDC: on the main network the CoinGecko check above; on devnet Cir
 - With real SOL on, refuses too little SOL and a payment over US$50 before the wallet is asked.
 - **2.0.0 (Dec 13 2026)** changed every screen. Its screens were walked on an Android emulator: first launch, Home, the camera, a typed price, watching a price, a photo of the test card (the pay code and all five prices were read), the pay screen from a `solana:` link, a split's codes, Get paid, Activity and Settings. The receipt screen was opened on the real Dec 12 payment and showed Solana's own answer: finalized, fee 0.000047 SOL. The payments above were made with versions 1.3 and 1.4; the code that builds, signs and confirms a payment is unchanged since.
 - **2.0.1 (Dec 13 2026)** fixes a miss found on a real phone the same day: a photo of a dense pay code on a monitor came back as "no code", because the screen's own dots drowned the code at full size. A photo with no code at full size is now read again at six smaller sizes by a second reader (ZXing), then once more by the first. The exact photo that failed is a unit test, and on an emulator it now opens the pay screen. Also: the Pay button is off, and says why, when the wallet cannot cover the payment; a new app icon.
-- **82 unit tests pass** (63 app, 19 server; Dec 13 2026): a real photo of a code on a monitor, reading one camera frame for prices and codes, where an outline lands on the screen, the watch list's sums and when an alert is due, price reading in nine formats, Solana Pay codes, the split's exact shares and its payment check (against the two real payments above), the SOL and USDC transfers byte for byte against @solana/web3.js and @solana/spl-token, and the coin check against a stand-in server (real USD Coin, look-alike, unknown coin, CoinGecko down).
+- **83 unit tests pass** (63 app, 20 server; Dec 15 2026; `scripts/check-readme.mjs` holds this line to the test files): a real photo of a code on a monitor, reading one camera frame for prices and codes, where an outline lands on the screen, the watch list's sums and when an alert is due, price reading in nine formats, Solana Pay codes, the split's exact shares and its payment check (against the two real payments above), the SOL and USDC transfers byte for byte against @solana/web3.js and @solana/spl-token, and the coin check against a stand-in server (real USD Coin, look-alike, unknown coin, CoinGecko down).
 
 ## How CoinGecko API is used
 
@@ -103,6 +125,7 @@ The app never talks to CoinGecko directly: a small server holds the key, so no k
 ## Build it
 
 - App: `price-lens/`, Kotlin and Jetpack Compose, from Solana Mobile's `kotlin-compose-minimal` template. `./gradlew assembleDebug`, tests with `./gradlew testDebugUnitTest`.
-- Server: `server/`, a Cloudflare Worker. `npm run dev` with a CoinGecko Pro API key as `COINGECKO_API_KEY` in `.env` (see `.env.example`).
+- Server: `server/`, a Cloudflare Worker. `npm test` needs no key and no network; `npm run dev` with a CoinGecko Pro API key as `COINGECKO_API_KEY` in `.env` (see `.env.example`).
+- `node scripts/check-readme.mjs` checks this page against the code: the test counts, the 44 currencies, the tap's 0.05 SOL, every file it links.
 
-Fonts and libraries: [NOTICE.md](NOTICE.md). Built with help from Claude Code. [Powered by Coingecko API](https://www.coingecko.com/en/api). Prices are CoinGecko's; conversions and labels are worked out by Price Lens. Not financial advice.
+**dApp Store:** the listing text, icon and banner are ready in [`store/`](store/listing.md); not submitted. Licence: MIT ([LICENSE](LICENSE)). Fonts and libraries: [NOTICE.md](NOTICE.md). Built with help from Claude Code. [Powered by Coingecko API](https://www.coingecko.com/en/api). Prices are CoinGecko's; conversions and labels are worked out by Price Lens. Not financial advice.
