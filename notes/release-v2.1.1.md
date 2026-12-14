@@ -1,0 +1,13 @@
+**2.1.1: fixes a crash at start in 2.1.0. Use this version, not 2.1.0.**
+
+- **The crash.** 2.1.0 closed at once on every start after a wallet had been connected: opening the app again with a remembered wallet hit a field that had not been given its value yet (`MainViewModel`, the list of wallets already sent test SOL, which 2.1.0 added below the block that restores the wallet). A first run with no wallet was not affected, which is why the 2.1.0 check, one run from first launch to a receipt, did not show it. It was found on Dec 15 2026 when the app was opened a second time on the emulator.
+- **The fix.** Every field of that class is now declared above the block that restores the wallet. A new unit test (`FieldOrderTest`) reads the source and fails if a field is declared below it again; against the 2.1.0 source it names four fields.
+- Nothing else changed from 2.1.0: try a test payment and a sample menu from Home, which of your coins covers a price, the clearer price and pay screens. How a payment is built, signed and confirmed, the wallet identity and the US$50 cap on real payments are as in 2.0.1.
+
+**Install (judges):** download `price-lens-v2.1.1.apk` below (signed, arm64, Android 8 or newer; SHA-256 beside it), install a devnet wallet (Solana Mobile's test wallet [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases), `fakewallet-v1-release.apk`, or Solflare set to devnet), open Price Lens, tap **Start**, then **Try a test payment**. It installs over 2.1.0 and 2.0.1 (same signing key); your history stays.
+
+**Checked on an Android emulator with Fake Wallet, the release build, Dec 15 2026:** installed over 2.1.0 where it was crashing (wallet remembered): opened three times, no crash. Then from a first launch with a new, empty wallet: **Try a test payment**, connect, Price Lens sent the wallet 0.05 test SOL by itself, paid Corner Cafe 0.001 SOL, receipt "Solana confirmed it in 2 s" ([TDmwGU7M…n4wmGtN7](https://solscan.io/tx/TDmwGU7MqrzWSQvTA2zNGPG7MhgWaC4myXAKySytorMKNJC1m4v8Q9HydHEpGi96iYQTcoN7ZHKsu5an4wmGtN7?cluster=devnet)), then closed and opened twice more: Home came back each time with the wallet, its balance and the payment. One uncut take: `research/v211-2026-12-15/v211-judge-path-and-restarts-uncut.mp4`. 73 app unit tests and 20 server tests pass.
+
+**Not yet checked on a phone: 2.1.1 and everything new since 2.0.1, and still the outlines in the live camera, a wallet connecting and paying from the 2.0 and 2.1 screens, a notification arriving.** The last payments from a real phone were made with versions 1.3 and 1.4.
+
+Prices: Powered by Coingecko API.

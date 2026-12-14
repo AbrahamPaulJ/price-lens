@@ -46,10 +46,11 @@ shows it in SOL, USDC, SKR or any coin in your wallet, at CoinGecko's live price
 
 Prices: Powered by Coingecko API. Not financial advice.
 
-## What's new (2.1.0)
+## What's new (2.1.1)
 
 Try a test payment and a sample menu straight from Home, with no money and no second screen. With a wallet connected,
-see which of your coins covers a price. Clearer price and pay screens.
+see which of your coins covers a price. Clearer price and pay screens. 2.1.1 fixes a crash when opening the app again
+with a wallet remembered.
 
 ## Why the app asks for each permission
 

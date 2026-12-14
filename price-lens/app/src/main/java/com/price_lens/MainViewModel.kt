@@ -129,6 +129,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         alerts = prefs.getBoolean("alerts", false), welcomed = prefs.getBoolean("welcomed", false)))
     val ui: StateFlow<UiState> = _ui.asStateFlow()
 
+    // Every field with a value of its own is declared ABOVE init. init restores a remembered wallet, and that can call
+    // useWallet before init returns: a field declared below init is still null then. 2.1.0 crashed on every start
+    // with a remembered wallet for exactly that reason (dripped). FieldOrderTest keeps it so.
+    /** Prices read lately, by amount and currency. */
+    private val sightings = LinkedHashMap<Pair<Double, String>, Sighting>()
+    private var codeAt = 0L
+    private var fetching = false
+    /** Wallets Price Lens has sent test SOL to by itself since the app started: each is sent some once. */
+    private val dripped = mutableSetOf<String>()
+
     init {
         Net.mainnet = _ui.value.mainnet
         for ((real, link) in listOf(false to devnet, true to main)) {
@@ -192,8 +202,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Every price read lately: how many frames it was in, when it was last seen, and where. */
     private class Sighting(val seen: Seen, val count: Int, val at: Long, val box: Box?)
-    private val sightings = LinkedHashMap<Pair<Double, String>, Sighting>()
-    private var codeAt = 0L
 
     /** One frame of the camera: the text lines and the QR codes in it, read together. A blurry frame can misread "5.20" as
      *  "$100.99", so a price only shows once three frames agree, and it goes away a few seconds after the camera stops seeing
@@ -307,7 +315,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** "Try a test payment": opens the pay screen for a fresh Corner Cafe code from our server, as if its QR had been scanned.
      *  Devnet only. Corner Cafe is a demo shop wallet the Price Lens team holds; the screen says so. */
-    private var fetching = false
     fun tryCafe() {
         if (_ui.value.mainnet) return say("The test payment uses devnet play money. Switch to Devnet in Settings, then try again.")
         if (fetching || _ui.value.ask != null) return
@@ -374,8 +381,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun airdrop() { viewModelScope.launch { giveSol(auto = false) } }
 
-    /** Wallets Price Lens has sent test SOL to by itself since the app started: each is sent some once. */
-    private val dripped = mutableSetOf<String>()
     /** A devnet wallet that holds less than the open payment needs is sent test SOL without being asked ([Trial.needsSol]). */
     private fun maybeDrip() {
         val s = _ui.value; val a = s.address ?: return
