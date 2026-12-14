@@ -4,60 +4,56 @@
 
 | Step | Script | What it makes | Redo when |
 |---|---|---|---|
-| Words | `script.json` | One scene per beat: `kind` card or phone, `text` (the caption), `say` (what the voice reads, where it needs help) | Any line changes |
+| Words | `script.json` | One scene per beat: `kind` card or phone, `text` (the caption), `say` (what the voice reads, where it needs help), `label` (where the scene was recorded, shown under the picture) | Any line changes |
 | Voice | `tts.py` | `work/audio/<id>.wav`, local Kokoro voice. Unchanged lines are kept | After editing words |
-| Cards | `cards.py` | `work/cards/<id>.png`, full-frame titles in the app's colours | After editing a card |
-| Phone | `record.py [ids]` | `work/clips/<id>.mp4` for `read`, `worth`, `connect`: the real phone screen, each scene set up off camera | The app changed in that scene |
-| Dec 12 takes | `make_clips.py [ids]` | `work/clips/<id>.mp4` for the `trend`, `split-*`, `real-*`, `usdc-*`, `site-*` and `refuse-*` scenes, cut from the Dec 12 2026 takes as `cuts.json` lists (`site-page` is a still of the website, slow zoom only) | A part moves |
+| Cards | `cards.py` | `work/cards/<id>.png`, full-frame titles in the app's colours, with the app's icon | After editing a card |
+| Clips | `cut.py [ids]` | `work/clips/<id>.mp4`: each scene's parts cut from a recording and joined, as `cuts.json` lists | A part moves |
 | Cut | `assemble.py <ffmpeg-skill>` | `price-lens-demo.mp4` and `.srt`: scenes in order, voice, ducked music, -16 LUFS, word-by-word captions | Always last |
 
 ```
 %LOCALAPPDATA%\tensile-tts\venv\Scripts\python video/tts.py      # the voice (set up for the Tensile video)
 python video/cards.py
-python video/record.py read worth connect   # the Dec 5 to 6 scenes
-python video/make_clips.py                  # the Dec 12 scenes (takes in research/session-2026-12-12/clips, git-ignored)
+python video/cut.py
 python video/assemble.py <checkout of github.com/kajisho5/ffmpeg-skill at 6e42a79>
 ```
 
-A phone scene without a clip shows a "(to be filmed)" placeholder, so the cut always builds. The phone must be on adb
-with Price Lens, Fake Wallet and the test card photo (`research/testcard.png`) in Pictures/PriceLens; `record.py`
-stops if the phone is showing anything but our apps. The voice is synthetic (Kokoro, run locally), the music is made
-from sine waves by `music.py` (no licence of its own), and the font is Geist (SIL OFL, `fonts/`).
+The frame is 1080 x 2340, the screen's own shape: the recording fills the width at its real size, and a slim band
+below it holds the label and the captions, so nothing covers the picture and nothing is scaled. A scene lasts as long
+as the longer of its words and its clip. The voice is synthetic (Kokoro, run locally), the music is made from sine
+waves by `music.py` (no licence of its own), and the font is Geist (SIL OFL, `fonts/`).
 
-## The Dec 12 2026 cut, v4
+## The Dec 15 2026 cut, version 2.1.1
 
-Order: hook, title, read prices, the worth screen's month and week lines (`trend`), split the bill (`split-make`, `split-paid`),
-the real SOL payment in Solflare, devnet USDC, the website's test shop (`site-page`, `site-pay`, `site-paid`), one refusal, proof, outro.
-The morning takes (real SOL in Solflare on mainnet, devnet USDC and the refusals in Fake Wallet) were filmed on Price Lens 1.3.0 with
-`research/session-2026-12-12/rec.py`, the codes opened as Solana Pay links (`send.py`), not scanned. The afternoon takes are Price Lens
-1.4.0: `split.mp4` (A$45 typed, the new worth lines, a 3-way split; share 2 paid by a devnet test wallet on our PC, `friend.mjs`),
-`split-done.mp4` (the same split after share 3 was paid; the take that paid share 3 hit the wrong spot, so it is a separate clip, and the
-voice says "paid later"). The website scene is ONE payment, reference ELZ19ebx...frvxRE: `site3.mp4` (Price Lens 1.4.1, the code opened
-on the phone as a link and paid with Fake Wallet) and `site3/*.png`, headless Chrome shots of the live site's Corner Cafe card every 2 s
-while it waited: `site-page` is frame 000 ("Waiting for payment"), `site-paid` is frame 020, the first that says "Paid. 0.001 SOL from
-FfHN...rsHW". (The first site takes, `site.mp4` and `site2.*`, are not used: one never captured the page's status line, and both were
-filmed on 1.4.0, whose top bar squeezed the wallet pill once the Split pill appeared.) The split takes were filmed on 1.4.0 too, but no
-part used shows that bug: the Split pill only appears after the split, when the split sheet covers the top bar. `cuts.json` keeps only the steps: it drops waiting (the session's own tool delays,
-Solflare's backup reminder and rating popup, the Android "Open with" wallet chooser, the black camera box while a sheet was half up)
-and two moments the phone showed something private (the notification shade, a volume panel). Dropped for length: the "Made for Seeker" card, the Bonk refusal and
-the real-USDC/wrong-network refusals (in `script.json` "dropped"). Captions sit in a band below the picture.
+Order: hook, title, the camera on a menu, paying its code, the sample menu, a price, which coin covers it, try a test
+payment, test SOL by itself, pay, watch a price, split a bill, the real payment of Dec 12, proof, outro.
 
-Every spoken or carded claim, checked against the app, its code or the chain:
+Where each scene was recorded (the label under the picture says the same):
+
+- **Android emulator, the 2.1.1 release build, Solana Mobile's Fake Wallet, devnet, Dec 15 2026.** The recordings are
+  in the repo whole: `research/v211-2026-12-15/` (first launch to a paid receipt and two restarts, one take) and
+  `research/video-2026-12-15/` (camera, sample menu and price, typed price, watch, split). `cuts.json` joins parts of
+  them and leaves out only waiting; nothing inside a part is changed or sped up.
+- **The camera scene** is the emulator's virtual camera looking at our own menu poster
+  (`research/video-2026-12-15/menu-poster.png`: the test shop page's pay code and its menu) on the wall of its virtual
+  room. The emulator reads a camera frame far more slowly than a phone does (tens of seconds a frame), so the take is
+  five minutes long and the scene keeps three short parts of it.
+- **The real payment** is the Dec 12 2026 recording of a Galaxy S25 Ultra paying real SOL with version 1.3, approved in
+  Solflare (`research/session-2026-12-12/clips/real-sol-7.mp4`, kept off GitHub with the other phone recordings).
+
+Every spoken or carded claim, checked against the recording, the code or the chain:
 
 | Claim | Checked against |
 |---|---|
-| 45 Australian dollars; on 13 Nov this cost 0.375 SOL, today 0.51; each coin's 7 and 30 days | worth sheet in `trend` (1.4.0); `server/src/trend.ts`: `/coins/markets` 7-day and 30-day change, `/coins/solana/market_chart?days=30&interval=daily` |
-| split: 3 people, you included; each share about 0.17 SOL, 15 dollars | split screen in `split-make` ("Each pays about 0.17 SOL ($15.00)"; shares 0.170164492 SOL, $15.00) |
-| Price Lens watches Solana and ticks a share off when it is paid in full | split screen text ("checks Solana every few seconds ... ticks a share off only when a confirmed payment pays it in full") |
-| a friend's test wallet pays share two on devnet; everyone has paid | split screen "1 of 2 paid", "Paid by 8Hn5...LJmA" = `node friend.mjs address` (8Hn5aLMa...HBoLJmA, devnet only); `split-done` "Everyone has paid." |
-| 0.0035 SOL, "about 31 Australian cents", price held a minute | pay screen (`about $0.31`, home money AUD); `HOLD_MS = 60_000` |
-| approved in Solflare; Solana confirmed it | clip; tx 5aJLarA8…r4b9ntk finalized, memo "Price Lens demo" |
-| history keeps real and test payments | history sheet in `real-paid` |
-| devnet USDC checked against Price Lens's own list, because CoinGecko covers the main network | pay screen text; README USDC section |
-| 1.5 USDC reached the shop on devnet | tx 7T9wyMo7…uaiVi1m finalized, memo "Order 43"; shop 14 -> 15.5 devnet USDC (`devnet.mjs status`) |
-| the website has a test shop with a fresh code every visit | `server/src/shop.ts` (`page(newReference())`); the page frame's code text carries reference ELZ19ebx...frvxRE, the one `site-pay` pays |
-| 0.001 SOL on devnet; Solana confirmed it | pay sheet and "Paid 0.001 SOL on devnet. Solana confirmed it." in `site-pay`; reference ELZ19ebx...frvxRE has tx 38EyUWYZ...PpVVN5hc, finalized, memo "Price Lens site" (devnet `getSignaturesForAddress`) |
-| the page checks Solana too, and turns to Paid | `site3/020.png` "Paid. 0.001 SOL from FfHN...rsHW. See it on Solscan"; the page's script polls `/api/paid` every 3 s (`server/src/shop.ts`) |
-| USDC-SOL is not the USD Coin CoinGecko lists; nothing sent | pay screen text |
-| Corner Cafe is a demo shop wallet the team holds | its key is kept outside the repo (address EetaVutr…Kohx1Cb) |
-| 44 currencies, read on the phone itself | README API table; ML Kit text recognition in `Lens.kt` |
+| One look reads the prices and the pay code together | `camera`: "Pay code found, Corner Cafe, 0.001 SOL" and "3 prices found" on one screen, three of the poster's four prices outlined; `Lens.kt` reads text and codes from the same frame |
+| On the device, no picture is uploaded | ML Kit's bundled text and barcode readers in `Lens.kt`; README "What leaves your phone" |
+| Review, Pay, the wallet approves, confirmed in three seconds | `campay`: receipt "Solana confirmed it in 3 s"; devnet tx 4WWfP2gK...WTmhhVJ, finalized |
+| The sample menu: our test card through the same reader as your photos, one pay code, five prices | `sample`: "Pay code found" and "5 prices found"; `MainViewModel.sawPhoto` |
+| A price in SOL at CoinGecko's live price, and what it cost a month ago | `price`: "$6.50", "Nov 15: ... SOL, today: ... SOL"; `server/src/trend.ts` |
+| Each coin you hold says whether it covers the price or how much it is short; CoinGecko's data decides the order | `covers`: "Covers it" on test SOL, "Short by 2.50" on test USDC; `Cover.kt` |
+| Try a test payment pays Corner Cafe, a demo shop we hold, in devnet play money | `trial`: the pay screen's first row; `server/src/shop.ts` |
+| The wallet was empty, so Price Lens sends it test SOL by itself; each check has its own line | `testsol`: "Sending you test SOL", then "Your wallet covers it ... Price Lens sent you 0.05"; `Trial.kt` |
+| Confirmed in two seconds, the receipt links to the payment | `pay`: "Solana confirmed it in 2 s", "See it on Solscan"; devnet tx TDmwGU7M...n4wmGtN7, finalized |
+| Watch a price: cheaper or dearer for someone holding SOL | `watch`: the watch sheet's own words, then Home's Watching card; `Watch.kt` |
+| Split a bill: a Solana Pay code for an exact share, ticked off when paid | `split`: "$45.00, 3 people", "Share 2 of 3, scan to pay", "0 of 2 paid"; `Split.kt` |
+| On Dec 12 this phone paid 0.0035 real SOL, approved in Solflare; it is on Solscan | `real`: the Dec 12 clip; mainnet tx 5aJLarA8...r4b9ntk, finalized |
+| Corner Cafe is a demo shop wallet we hold | its key is kept outside the repo (address EetaVutr...Kohx1Cb) |

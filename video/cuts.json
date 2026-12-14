@@ -1,193 +1,162 @@
 {
-  "note": "Scenes cut from the Dec 12 2026 filming (research/session-2026-12-12/clips, git-ignored). Each scene joins parts of its takes in order; only waiting is cut (the session's own tool delays, Solflare's backup reminder and rating popup, a notification shade and a volume panel the phone showed, the Android 'Open with' wallet chooser, and the black camera box while a sheet was half up). Nothing inside a part is changed. Times in seconds of the raw take. split-paid's second part is the split-done take: the same split after share 3 was paid. stills: a still image shown as a scene (slow zoom only). site-page (site3/000, waiting) and site-paid (site3/020, the first frame that says Paid) are headless Chrome shots of the live site's Corner Cafe card, every 2 s, for the one payment site-pay films (Price Lens 1.4.1, reference ELZ19ebx...frvxRE).",
-  "source": "../research/session-2026-12-12/clips",
-  "scenes": {
-    "real-pay": [
-      [
-        "real-sol-7",
-        6.5,
-        17.5
-      ]
-    ],
-    "real-approve": [
-      [
-        "real-sol-7",
-        35.5,
-        42.5
-      ]
-    ],
-    "real-paid": [
-      [
-        "real-sol-7",
-        79.0,
-        83.5
-      ],
-      [
-        "real-sol-7",
-        95.0,
-        100.0
-      ]
-    ],
-    "usdc-check": [
-      [
-        "usdc-devnet",
-        6.5,
-        16.5
-      ]
-    ],
-    "usdc-pay": [
-      [
-        "usdc-devnet",
-        27.8,
-        30.0
-      ],
-      [
-        "usdc-devnet",
-        34.0,
-        36.0
-      ],
-      [
-        "usdc-devnet",
-        47.0,
-        49.0
-      ],
-      [
-        "usdc-devnet",
-        56.5,
-        60.3
-      ],
-      [
-        "usdc-devnet",
-        70.8,
-        73.8
-      ],
-      [
-        "usdc-devnet",
-        84.0,
-        87.0
-      ]
-    ],
-    "refuse-copy": [
-      [
-        "refusals",
-        6.5,
-        16.5
-      ]
-    ],
-    "refuse-bonk": [
-      [
-        "refusals",
-        28.0,
-        34.0
-      ]
-    ],
-    "refuse-usdc": [
-      [
-        "refusals",
-        49.0,
-        55.0
-      ],
-      [
-        "refusal-wrongnet",
-        5.5,
-        10.0
-      ]
-    ],
-    "trend": [
-      [
-        "split",
-        12.4,
-        14.8
-      ],
-      [
-        "split",
-        21.8,
-        35.9
-      ]
-    ],
-    "split-make": [
-      [
-        "split",
-        36.2,
-        46.3
-      ],
-      [
-        "split",
-        46.5,
-        48.5
-      ]
-    ],
-    "split-paid": [
-      [
-        "split",
-        57.0,
-        63.0
-      ],
-      [
-        "split-done",
-        0.5,
-        6.5
-      ]
-    ],
-    "site-pay": [
-      [
-        "site3",
-        9.6,
-        12.0
-      ],
-      [
-        "site3",
-        18.6,
-        20.2
-      ],
-      [
-        "site3",
-        27.0,
-        28.6
-      ],
-      [
-        "site3",
-        36.0,
-        38.4
-      ],
-      [
-        "site3",
-        44.6,
-        46.4
-      ],
-      [
-        "site3",
-        46.6,
-        48.1
-      ],
-      [
-        "site3",
-        48.2,
-        49.2
-      ]
-    ]
-  },
-  "codes": {
-    "real-pay": "A",
-    "real-paid": "A",
-    "usdc-check": "B",
-    "usdc-pay": "B",
-    "refuse-copy": "C",
-    "refuse-bonk": "D",
-    "refuse-usdc": "E"
-  },
-  "testcard": [
-    "read",
-    "worth"
+ "note": "Version 2.1.1 cut. Each scene joins parts of a recording in order; only waiting is left out (a slow emulator between taps, the wallet's 'awaiting requests' spinner, the blank moment while a wallet opens). Nothing inside a part is changed or sped up. Times are seconds of the recording. The emulator recordings (release build of 2.1.1, Solana Mobile's Fake Wallet, devnet, Dec 15 2026) are in the repo whole: the judge path with payment TDmwGU7M...n4wmGtN7 in research/v211-2026-12-15, the others in research/video-2026-12-15. The camera scene is the emulator's virtual camera looking at our own menu poster (menu-poster.png there, with the test shop page's pay code) hung in its virtual room; the emulator reads a camera frame far more slowly than a phone, and that waiting is cut (payment 4WWfP2gK...WTmhhVJ). real-sol-7.mp4 is the Dec 12 2026 recording of a Galaxy S25 Ultra paying real SOL with version 1.3 (payment 5aJLarA8...r4b9ntk); it is kept off GitHub with the other phone recordings.",
+ "scenes": {
+  "camera": [
+   [
+    "research/video-2026-12-15/camera-scan-and-pay.mp4",
+    4.0,
+    7.5
+   ],
+   [
+    "research/video-2026-12-15/camera-scan-and-pay.mp4",
+    10.6,
+    13.6
+   ],
+   [
+    "research/video-2026-12-15/camera-scan-and-pay.mp4",
+    57.0,
+    60.5
+   ],
+   [
+    "research/video-2026-12-15/camera-scan-and-pay.mp4",
+    154.6,
+    161.6
+   ]
   ],
-  "stills": {
-    "site-page": {
-      "image": "site3/000.png",
-      "seconds": 6
-    },
-    "site-paid": {
-      "image": "site3/020.png",
-      "seconds": 2.6
-    }
-  }
+  "campay": [
+   [
+    "research/video-2026-12-15/camera-scan-and-pay.mp4",
+    250.5,
+    256.0
+   ],
+   [
+    "research/video-2026-12-15/camera-scan-and-pay.mp4",
+    263.0,
+    265.5
+   ],
+   [
+    "research/video-2026-12-15/camera-scan-and-pay.mp4",
+    281.5,
+    283.5
+   ],
+   [
+    "research/video-2026-12-15/camera-scan-and-pay.mp4",
+    288.2,
+    290.2
+   ],
+   [
+    "research/video-2026-12-15/camera-scan-and-pay.mp4",
+    292.4,
+    299.0
+   ]
+  ],
+  "sample": [
+   [
+    "research/video-2026-12-15/sample-menu-and-price.mp4",
+    1.5,
+    5.0
+   ],
+   [
+    "research/video-2026-12-15/sample-menu-and-price.mp4",
+    28.0,
+    36.5
+   ]
+  ],
+  "price": [
+   [
+    "research/video-2026-12-15/sample-menu-and-price.mp4",
+    39.8,
+    49.0
+   ]
+  ],
+  "covers": [
+   [
+    "research/video-2026-12-15/typed-price-from-home.mp4",
+    16.5,
+    20.5
+   ],
+   [
+    "research/video-2026-12-15/typed-price-from-home.mp4",
+    25.0,
+    31.5
+   ]
+  ],
+  "trial": [
+   [
+    "research/v211-2026-12-15/v211-judge-path-and-restarts-uncut.mp4",
+    25.5,
+    33.5
+   ],
+   [
+    "research/v211-2026-12-15/v211-judge-path-and-restarts-uncut.mp4",
+    50.5,
+    53.5
+   ]
+  ],
+  "testsol": [
+   [
+    "research/v211-2026-12-15/v211-judge-path-and-restarts-uncut.mp4",
+    64.5,
+    74.0
+   ]
+  ],
+  "pay": [
+   [
+    "research/v211-2026-12-15/v211-judge-path-and-restarts-uncut.mp4",
+    76.8,
+    79.3
+   ],
+   [
+    "research/v211-2026-12-15/v211-judge-path-and-restarts-uncut.mp4",
+    102.6,
+    109.1
+   ]
+  ],
+  "watch": [
+   [
+    "research/video-2026-12-15/watch.mp4",
+    9.3,
+    11.8
+   ],
+   [
+    "research/video-2026-12-15/watch.mp4",
+    23.0,
+    28.0
+   ],
+   [
+    "research/video-2026-12-15/split.mp4",
+    1.0,
+    3.5
+   ]
+  ],
+  "split": [
+   [
+    "research/video-2026-12-15/split.mp4",
+    46.0,
+    52.5
+   ],
+   [
+    "research/video-2026-12-15/split.mp4",
+    56.0,
+    60.0
+   ]
+  ],
+  "real": [
+   [
+    "research/session-2026-12-12/clips/real-sol-7.mp4",
+    6.5,
+    10.5
+   ],
+   [
+    "research/session-2026-12-12/clips/real-sol-7.mp4",
+    35.5,
+    39.0
+   ],
+   [
+    "research/session-2026-12-12/clips/real-sol-7.mp4",
+    95.0,
+    99.0
+   ]
+  ]
+ }
 }

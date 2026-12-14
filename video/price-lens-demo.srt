@@ -1,219 +1,167 @@
 1
-00:00:13,470 --> 00:00:16,756
-Point the camera at a menu, or share a photo of one.
+00:00:12,787 --> 00:00:14,416
+Point the camera at a menu.
 
 2
-00:00:16,756 --> 00:00:19,852
-Price Lens reads every price on the phone itself:
+00:00:14,416 --> 00:00:16,949
+One look reads the prices and the pay code
 
 3
-00:00:19,852 --> 00:00:21,811
-dollars, euros, yen and rupees.
+00:00:16,949 --> 00:00:18,397
+together, on the device:
 
 4
-00:00:22,611 --> 00:00:23,874
-Tap a price.
+00:00:18,397 --> 00:00:19,784
+no picture is uploaded.
 
 5
-00:00:23,874 --> 00:00:27,770
-Six fifty is 0.078 SOL, or 4.28 USDC,
+00:00:29,954 --> 00:00:31,154
+Tap Review, then Pay.
 
 6
-00:00:27,770 --> 00:00:32,403
-at CoinGecko's live price, in 44 currencies.
+00:00:31,154 --> 00:00:33,783
+The wallet approves, and Solana confirms it in
 
 7
-00:00:33,203 --> 00:00:34,651
-Or type a price:
+00:00:33,783 --> 00:00:34,583
+three seconds.
 
 8
-00:00:34,651 --> 00:00:36,641
-45 Australian dollars.
+00:00:48,587 --> 00:00:49,624
+No menu to hand?
 
 9
-00:00:36,641 --> 00:00:40,894
-On 13 November this cost 0.375 SOL; today 0.51.
+00:00:49,624 --> 00:00:50,919
+Try the sample menu.
 
 10
-00:00:40,894 --> 00:00:44,423
-Each coin shows its last 7 and 30 days.
+00:00:50,919 --> 00:00:54,029
+A picture of our test card goes through the same
 
 11
-00:00:44,423 --> 00:00:48,947
-CoinGecko's month and week are behind every price.
+00:00:54,029 --> 00:00:55,713
+reader as your own photos:
 
 12
-00:00:49,747 --> 00:00:50,800
-Split the bill:
+00:00:55,713 --> 00:00:57,398
+one pay code, five prices.
 
 13
-00:00:50,800 --> 00:00:51,853
-no shop needed.
+00:01:00,620 --> 00:01:01,374
+Tap a price.
 
 14
-00:00:51,853 --> 00:00:53,747
-Three people, you included.
+00:01:01,374 --> 00:01:04,266
+Price Lens shows it in SOL at CoinGecko's live
 
 15
-00:00:53,747 --> 00:00:57,327
-Each friend gets their own code for an exact share:
+00:01:04,266 --> 00:01:07,409
+price, and what the same price cost in SOL a month
 
 16
-00:00:57,327 --> 00:00:59,432
-about 0.17 SOL, or 15 dollars.
+00:01:07,409 --> 00:01:07,660
+ago.
 
 17
-00:01:01,847 --> 00:01:04,837
-Price Lens watches Solana and ticks each share off
+00:01:09,820 --> 00:01:11,231
+With a wallet connected,
 
 18
-00:01:04,837 --> 00:01:06,213
-when it's paid in full.
+00:01:11,231 --> 00:01:13,876
+each coin you hold says whether it covers the
 
 19
-00:01:06,213 --> 00:01:08,904
-Here a friend's test wallet pays share two on
+00:01:13,876 --> 00:01:15,699
+price, or how much it is short.
 
 20
-00:01:08,904 --> 00:01:09,323
-devnet.
+00:01:15,699 --> 00:01:17,756
+CoinGecko's data decides the order.
 
 21
-00:01:09,323 --> 00:01:09,981
-Ticked off.
+00:01:20,353 --> 00:01:20,931
+New here?
 
 22
-00:01:09,981 --> 00:01:11,416
-Share three, paid later:
+00:01:20,931 --> 00:01:22,151
+Try a test payment.
 
 23
-00:01:11,416 --> 00:01:12,492
-everyone has paid.
+00:01:22,151 --> 00:01:24,783
+It pays Corner Cafe, a demo shop we hold,
 
 24
-00:01:13,847 --> 00:01:15,485
-Now with real money.
+00:01:24,783 --> 00:01:26,131
+in devnet play money.
 
 25
-00:01:15,485 --> 00:01:19,661
-A shop's Solana Pay code asks 0.0035 SOL for a flat
+00:01:26,131 --> 00:01:27,222
+Connect a wallet.
 
 26
-00:01:19,661 --> 00:01:20,152
-white:
+00:01:31,353 --> 00:01:32,713
+This wallet was empty,
 
 27
-00:01:20,152 --> 00:01:22,281
-about 31 Australian cents,
+00:01:32,713 --> 00:01:35,309
+so Price Lens sends it test SOL by itself.
 
 28
-00:01:22,281 --> 00:01:24,983
-with the price held for a minute.
+00:01:35,309 --> 00:01:37,102
+Every check has its own line:
 
 29
-00:01:25,783 --> 00:01:28,349
-Price Lens hands the payment to your own wallet,
+00:01:37,102 --> 00:01:39,822
+the shop, the price from CoinGecko, the fee.
 
 30
-00:01:28,349 --> 00:01:29,098
-here Solflare.
+00:01:40,853 --> 00:01:41,924
+Pay, approve, done:
 
 31
-00:01:29,098 --> 00:01:30,220
-You approve it there.
+00:01:41,924 --> 00:01:43,332
+confirmed in two seconds,
 
 32
-00:01:32,783 --> 00:01:33,942
-Solana confirms it.
+00:01:43,332 --> 00:01:46,037
+with a receipt that links to the payment itself.
 
 33
-00:01:33,942 --> 00:01:36,808
-Price Lens keeps every payment in your history,
+00:01:49,886 --> 00:01:51,013
+Saving for something?
 
 34
-00:01:36,808 --> 00:01:39,247
-in the money you think in, real or test.
+00:01:51,013 --> 00:01:53,748
+Watch its price, and see whether it gets cheaper or
 
 35
-00:01:42,283 --> 00:01:44,132
-Codes can ask for USDC too.
+00:01:53,748 --> 00:01:55,411
+dearer for someone holding SOL.
 
 36
-00:01:44,132 --> 00:01:46,392
-Price Lens checks the coin first.
+00:01:59,919 --> 00:02:00,827
+Or split a bill.
 
 37
-00:01:46,392 --> 00:01:48,515
-On devnet it uses its own list,
+00:02:00,827 --> 00:02:03,494
+Each friend gets a Solana Pay code for an exact
 
 38
-00:01:48,515 --> 00:01:51,734
-because CoinGecko covers Solana's main network.
+00:02:03,494 --> 00:02:05,423
+share, ticked off when it is paid.
 
 39
-00:01:52,534 --> 00:01:55,788
-Pay hands it to Solana Mobile's test wallet.
+00:02:10,519 --> 00:02:13,381
+Real money works the same way.
 
 40
-00:01:55,788 --> 00:01:59,263
-Approve, send, and 1.5 USDC reaches the shop on
+00:02:13,381 --> 00:02:18,150
+On 12 December a Galaxy S25 Ultra paid 0.0035 real
 
 41
-00:01:59,263 --> 00:01:59,780
-devnet.
+00:02:18,150 --> 00:02:20,631
+SOL, approved in Solflare.
 
 42
-00:01:59,780 --> 00:02:01,259
-Solana confirmed it.
-
-43
-00:02:08,534 --> 00:02:09,445
-No shop nearby?
-
-44
-00:02:09,445 --> 00:02:10,903
-Try it from your laptop.
-
-45
-00:02:10,903 --> 00:02:13,271
-The Price Lens website has a test shop,
-
-46
-00:02:13,271 --> 00:02:15,275
-with a fresh code on every visit.
-
-47
-00:02:16,075 --> 00:02:18,931
-The phone opens that code as a link:
-
-48
-00:02:18,931 --> 00:02:20,518
-0.001 SOL on devnet.
-
-49
-00:02:20,518 --> 00:02:23,533
-Pay, approve in the test wallet, send.
-
-50
-00:02:23,533 --> 00:02:25,120
-Solana confirmed it.
-
-51
-00:02:28,375 --> 00:02:31,020
-The page checks Solana too, and turns to Paid.
-
-52
-00:02:31,820 --> 00:02:34,702
-Price Lens won't pay what it can't check.
-
-53
-00:02:34,702 --> 00:02:36,740
-This coin is called USDC-SOL,
-
-54
-00:02:36,740 --> 00:02:39,762
-but it is not the USD Coin CoinGecko lists.
-
-55
-00:02:39,762 --> 00:02:40,887
-Nothing is sent.
+00:02:20,631 --> 00:02:22,252
+It is on Solscan.

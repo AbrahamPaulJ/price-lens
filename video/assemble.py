@@ -23,22 +23,34 @@ for old in SEG.glob("*.mp4"): old.unlink()  # segments of scenes no longer in th
 plan, at = [], 0.0
 for i, b in enumerate(script["beats"]):
     dur = round(LEAD + speech[b["id"]] + TAIL, 3)
-    if b["kind"] == "phone":
-        dur = max(dur, b.get("seconds", 0))
     clip, card = WORK / "clips" / f"{b['id']}.mp4", WORK / "cards" / f"{b['id']}.png"
+    if b["kind"] == "phone" and clip.exists():
+        # A clip is never cut short: the scene lasts as long as the longer of its words and its picture.
+        shot = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(clip)], capture_output=True, text=True).stdout)
+        dur = round(max(dur, shot, b.get("seconds", 0)), 3)
     voice = ["-i", str(WORK / "audio" / f"{b['id']}.wav")]
     aud = f"[1:a]adelay={int(LEAD * 1000)}|{int(LEAD * 1000)},apad,atrim=0:{dur},aformat=sample_rates=48000:channel_layouts=stereo[a]"
     out = SEG / f"{i:02d}-{b['id']}.mp4"
     cut = json.loads(clip.with_suffix(".json").read_text())["from"] if clip.with_suffix(".json").exists() else 0
     if b["kind"] == "phone" and clip.exists():
-        # Portrait: the phone screen (status and navigation bars cropped) fills the top, a band below it holds the captions;
+        # Portrait, 1080 x 2340: the phone screen at its full width and real size (status and navigation bars cropped),
+        # and a slim band below it for the label and the captions. Nothing is scaled, so no text is cut or blurred;
         # held on its last frame if the line runs longer.
-        v = f"[0:v]crop=1080:2100:0:100,scale=-2:1660:flags=lanczos,pad=1080:1920:(ow-iw)/2:10:color={INK},fps=30,tpad=stop_mode=clone:stop_duration={dur},trim=0:{dur},setsar=1,format=yuv420p[v]"
+        v = f"[0:v]crop=1080:2100:0:100,pad=1080:2340:0:0:color={INK},fps=30,tpad=stop_mode=clone:stop_duration={dur},trim=0:{dur},setsar=1,format=yuv420p[v]"
+        if b.get("label"):
+            # Where the scene was recorded, in small type under the picture (above the captions).
+            from PIL import Image, ImageDraw, ImageFont
+            (WORK / "labels").mkdir(exist_ok=True); lab = WORK / "labels" / f"{b['id']}.png"
+            im = Image.new("RGBA", (1080, 56), (0, 0, 0, 0))
+            ImageDraw.Draw(im).text((540, 28), b["label"], font=ImageFont.truetype(str(HERE / "fonts" / "Geist.ttf"), 30), fill=(154, 160, 166, 255), anchor="mm")
+            im.save(lab)
+            v = v.replace("[v]", "[p]") + f";[p][2:v]overlay=0:2106[v]"
+            voice = voice + ["-i", str(lab)]
         ff("-ss", str(cut), "-i", str(clip), *voice, "-filter_complex", v + ";" + aud, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-b:a", "160k", str(out))
     else:
         img = card if card.exists() else None
-        src = ["-loop", "1", "-i", str(img)] if img else ["-f", "lavfi", "-i", f"color=c={INK}:s=1080x1920"]
-        v = f"[0:v]scale=1080:1920,fps=30,trim=0:{dur},setsar=1,format=yuv420p[v]"
+        src = ["-loop", "1", "-i", str(img)] if img else ["-f", "lavfi", "-i", f"color=c={INK}:s=1080x2340"]
+        v = f"[0:v]scale=1080:2340,fps=30,trim=0:{dur},setsar=1,format=yuv420p[v]"
         if not img: v = f"[0:v]drawtext=text='{b['id']} (to be filmed)':fontcolor=white:fontsize=60:x=(w-tw)/2:y=(h-th)/2,fps=30,trim=0:{dur},setsar=1,format=yuv420p[v]"
         ff(*src, *voice, "-filter_complex", v + ";" + aud, "-map", "[v]", "-map", "[a]", "-t", str(dur), "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-b:a", "160k", str(out))
     plan.append({"id": b["id"], "start": at, "speech": speech[b["id"]], "dur": dur}); at += dur
