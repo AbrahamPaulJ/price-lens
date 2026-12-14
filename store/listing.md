@@ -15,7 +15,7 @@ Everything the listing needs, in one place, checked on 15 December 2026 against 
 | What's new | needed for every release | below |
 | Icon | 512 x 512, no transparency | `icon-512.png` (512 x 512, no alpha) |
 | Banner | 1200 x 600 | `banner-1200x600.png` (1200 x 600) |
-| Previews | 4 to 8 pictures or videos, all the same size as the first, 9:16 or 16:9, 1080 px or more, each picture at most 3 MB | `python store/frame.py` makes them from `shots.json`: 1080 x 1920 PNG, each a real screen of the app in a drawn frame under a headline |
+| Previews | 4 to 8 pictures or videos, all the same size as the first, 9:16 or 16:9, 1080 px or more, each picture at most 3 MB | five in `shots/`, 1080 x 1920 PNG, each under 1 MB: a real screen of the 2.1.0 release build (Android emulator, Fake Wallet, devnet) in a drawn frame under a headline; `python store/frame.py` makes them from `shots.json` |
 | APK | release build, release key, arm64-v8a, at most 2 GB, a key not used on Google Play | the signed APK from https://github.com/AbrahamPaulJ/price-lens/releases/latest (arm64, same key since v1.1.0, never on Google Play) |
 | App website | public, about the app | https://price-lens.longtail-apps.workers.dev |
 | Privacy policy | public link | https://price-lens.longtail-apps.workers.dev/privacy |
@@ -26,8 +26,8 @@ Everything the listing needs, in one place, checked on 15 December 2026 against 
 
 Their pages name no category field; if the portal asks for one: Finance. Review takes "typically 3-4 business days" by their own page.
 
-The pictures in `shots.json` today are the 2.0.0 emulator screens (a debug build), kept as a trial of the frame. The set
-for the store is taken from the release build and replaces them; `store/shots/` is made only then.
+The screens in the five previews are untouched screenshots of the release build on an emulator; the frame, the mint
+ground and the headline are drawn. They show devnet play money.
 
 ## Long description
 
@@ -46,10 +46,10 @@ shows it in SOL, USDC, SKR or any coin in your wallet, at CoinGecko's live price
 
 Prices: Powered by Coingecko API. Not financial advice.
 
-## What's new (2.0.1)
+## What's new (2.1.0)
 
-One camera for prices and Solana Pay codes, a Home screen, watching a price with optional alerts, receipts that ask Solana
-where a payment stands, and photos of a code on a screen now read.
+Try a test payment and a sample menu straight from Home, with no money and no second screen. With a wallet connected,
+see which of your coins covers a price. Clearer price and pay screens.
 
 ## Why the app asks for each permission
 
@@ -59,6 +59,6 @@ where a payment stands, and photos of a code on a screen now read.
 
 ## For the reviewer
 
-The app starts on Solana's devnet with play money, so it can be tried without spending anything: connect a wallet, open
-https://price-lens.longtail-apps.workers.dev on a computer, scan its test code and pay. The app holds no keys and no
+The app starts on Solana's devnet with play money, so it can be tried without spending anything: on Home tap "Try a test payment", connect a
+wallet and pay (the app sends an empty test wallet its test SOL). The app holds no keys and no
 funds: each payment is approved in the user's own wallet through Mobile Wallet Adapter.

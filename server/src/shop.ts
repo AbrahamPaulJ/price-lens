@@ -233,7 +233,7 @@ ${MENU.map(([what, price]) => `<p class="item"><span>${esc(what)}</span><b>${esc
 <ol>
 <li>Open this page on a computer, so the phone can scan the screen. <span class="small">(On your phone now? Use the box above, or come back on a computer.)</span></li>
 <li>In Price Lens (it starts on devnet), tap <b>Scan a price or a pay code</b> and point the phone at this code. A card for Corner Cafe appears: tap <b>Review</b>.</li>
-<li>Pay with your wallet app. If it has no test SOL, Price Lens's own <b>Get test SOL</b> button gives 0.05 devnet SOL.</li>
+<li>Pay with your wallet app. If it has too little test SOL, Price Lens sends it 0.05 devnet SOL by itself (before version 2.1: tap <b>Get test SOL</b>).</li>
 </ol>
 <p class="small code-label">The same code as a link, for a wallet that takes a pasted link:</p>
 <div class="code"><code id="link">${esc(link)}</code><button class="btn ghost" id="copy" type="button">Copy</button></div>

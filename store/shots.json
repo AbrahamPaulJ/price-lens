@@ -1,6 +1,7 @@
 [
-  { "name": "1-home", "from": "docs/v2/02-home-first.png", "head": "Any price,\nin your coins.", "sub": "Scan it, type it or pick a photo." },
-  { "name": "2-price", "from": "docs/v2/05-price.png", "head": "What it costs you\nin SOL.", "sub": "Today, this week and a month ago, from CoinGecko." },
-  { "name": "3-photo", "from": "docs/v2/12-photo.png", "head": "One look reads\nprices and pay codes.", "sub": "Read on the phone. No picture leaves it." },
-  { "name": "4-pay", "from": "docs/v2/11-pay.png", "head": "See every check\nbefore you pay.", "sub": "Your own wallet approves each payment." }
+  { "name": "1-home", "from": "research/g1-2026-12-15/1-home.png", "head": "Any price,\nin your coins.", "sub": "Scan it, type it or pick a photo." },
+  { "name": "2-sample-menu", "from": "research/g1-2026-12-15/8-sample-menu.png", "head": "One look reads\nprices and pay codes.", "sub": "Read on the phone. No picture leaves it." },
+  { "name": "3-price", "from": "research/g1-2026-12-15/7-price.png", "head": "What it costs you\nin SOL.", "sub": "Today and a month ago, from CoinGecko." },
+  { "name": "4-pay", "from": "research/g1-2026-12-15/4-pay-covered.png", "head": "See every check\nbefore you pay.", "sub": "Your own wallet approves each payment." },
+  { "name": "5-receipt", "from": "research/g1-2026-12-15/5-receipt.png", "head": "Paid, and\nSolana confirms it.", "sub": "Every receipt links to the payment itself." }
 ]
