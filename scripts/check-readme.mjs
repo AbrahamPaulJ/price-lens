@@ -58,6 +58,7 @@ for (const m of readme.matchAll(/https:\/\/solscan\.io\/tx\/([^)?\s]+)(\?cluster
 // 5. House rules: no long dash, the credit line's exact wording, nothing from the planning drafts.
 for (const f of ["README.md", "store/listing.md", "NOTICE.md"]) if (existsSync(f)) check(!read(f).includes("—"), `${f} has no long dash`);
 check(readme.includes("[Powered by Coingecko API](https://www.coingecko.com/en/api)"), "the credit line reads Powered by Coingecko API, linked");
+check(!/\{\{|\}\}/.test(readme), "no unfilled {{blank}} is left on the page");
 for (const draft of ["dOW_o4Nuc3P", "WUY1U1VB", "RKvPq8wg", "Wtq6sN4x", "fair-price-2026-12-15"]) check(!readme.includes(draft), `no draft stand-in "${draft}"`);
 
 if (bad.length) { console.error(`\n${bad.length} thing(s) on the page do not match the code.`); process.exit(1); }
