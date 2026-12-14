@@ -50,7 +50,7 @@ subprocess.run([sys.executable, str(HERE / "music.py")], check=True)
 # Voice and music: the music ducks whenever the voice speaks; loudness set for the web.
 mix = ("[0:a]asplit=2[voice][key];[1:a]volume=0.32[bed];[bed][key]sidechaincompress=threshold=0.015:ratio=10:attack=15:release=450[duck];"
        "[voice][duck]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]")
-# Captions go in the band below the phone, never over the picture (Abraham's rule); cards carry no captions.
+# Captions go in the band below the phone, never over the picture; cards carry no captions.
 ff("-i", str(WORK / "joined.mp4"), "-i", str(WORK / "music.wav"), "-filter_complex", mix, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", str(WORK / "plain.mp4"))
 
 

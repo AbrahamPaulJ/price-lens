@@ -59,5 +59,5 @@ Every spoken or carded claim, checked against the app, its code or the chain:
 | 0.001 SOL on devnet; Solana confirmed it | pay sheet and "Paid 0.001 SOL on devnet. Solana confirmed it." in `site-pay`; reference ELZ19ebx...frvxRE has tx 38EyUWYZ...PpVVN5hc, finalized, memo "Price Lens site" (devnet `getSignaturesForAddress`) |
 | the page checks Solana too, and turns to Paid | `site3/020.png` "Paid. 0.001 SOL from FfHN...rsHW. See it on Solscan"; the page's script polls `/api/paid` every 3 s (`server/src/shop.ts`) |
 | USDC-SOL is not the USD Coin CoinGecko lists; nothing sent | pay screen text |
-| Corner Cafe is a demo shop wallet the team holds | `CC/.secrets/price-lens-demo-shop.json` (address EetaVutr…Kohx1Cb) |
+| Corner Cafe is a demo shop wallet the team holds | its key is kept outside the repo (address EetaVutr…Kohx1Cb) |
 | 44 currencies, read on the phone itself | README API table; ML Kit text recognition in `Lens.kt` |

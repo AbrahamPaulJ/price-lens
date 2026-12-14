@@ -16,10 +16,10 @@ import xml.etree.ElementTree as ET
 HERE = pathlib.Path(__file__).resolve().parent
 WORK = HERE / "work"; (WORK / "clips").mkdir(parents=True, exist_ok=True)
 ADB = os.path.join(os.environ["LOCALAPPDATA"], "Android", "Sdk", "platform-tools", "adb.exe")
-DEV = os.environ.get("PHONE", "100.99.46.19:5555")
+DEV = os.environ["PHONE"]  # the phone's adb address, for example 192.168.1.20:5555
 APP = "com.price_lens/.MainActivity"
 SHOP = "solana:9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM?amount=0.02&label=Corner%20Cafe&message=Two%20flat%20whites"
-OURS = ("com.price_lens", "com.solana.mobilewalletadapter.fakewallet", "com.google.android.photopicker", "launcher", "com.anthropic.claude")  # the Claude app: where Abraham says "go"
+OURS = ("com.price_lens", "com.solana.mobilewalletadapter.fakewallet", "com.google.android.photopicker", "launcher", "com.anthropic.claude")  # the Claude app: where the phone's owner says "go"
 
 
 def adb(*a, check=False):
