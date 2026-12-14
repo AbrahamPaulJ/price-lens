@@ -75,7 +75,7 @@ test("/ is an HTML page with a fresh QR code, the app link and CoinGecko's credi
   const ref = html.match(/reference=([1-9A-HJ-NP-Za-km-z]+)&/)?.[1] ?? "";
   assert.ok(isReference(ref));
   assert.notEqual(ref, again.match(/reference=([1-9A-HJ-NP-Za-km-z]+)&/)?.[1]); // a new code for each visit
-  for (const s of ["https://github.com/AbrahamPaulJ/price-lens/releases/latest", 'href="/privacy"', "Powered by", "https://www.coingecko.com/en/api", "Corner Cafe, a test shop", "Get test SOL", "/api/paid?reference=", "tap <b>Scan a price or a pay code</b>", "Scan with Price Lens: Scan a price or a pay code"]) assert.ok(html.includes(s), s);
+  for (const s of ["https://github.com/AbrahamPaulJ/price-lens/releases/latest", 'href="/privacy"', "Powered by", "https://www.coingecko.com/en/api", "Corner Cafe, a test shop", "Get test SOL", "/api/paid?reference=", "tap <b>Scan a price or a pay code</b>", "Scan this code with Price Lens"]) assert.ok(html.includes(s), s);
   assert.equal(/<script[^>]+src=|<link[^>]+href=(?!"\/favicon\.png")|@import|url\(/i.test(html), false); // nothing loaded from elsewhere (the icon is our own)
   const icon = await worker.fetch(new Request("http://x/favicon.png"), { COINGECKO_API_KEY: "" });
   assert.equal(icon.headers.get("content-type"), "image/png");

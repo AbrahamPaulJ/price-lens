@@ -157,6 +157,7 @@ footer{margin-top:28px}
 .brand{font-weight:700;color:var(--accent);margin:0 0 6px;font-size:1rem}
 .lead h1{font-size:2.3rem;line-height:1.15;margin:0 0 12px}
 .lead .actions{margin:16px 0 10px}
+.actions a:not(.btn){display:inline-block;padding:10px 2px}
 .lead p.small{font-size:.9rem;margin:0}
 .lead p.brand{font-size:1rem}
 .try{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
@@ -209,7 +210,7 @@ footer{margin-top:28px}
 </div>
 
 <section class="shop" aria-labelledby="shop">
-<figure class="qr" style="margin:0">${qrSvg(link)}<figcaption>Scan with Price Lens: Scan a price or a pay code</figcaption></figure>
+<figure class="qr" style="margin:0">${qrSvg(link)}<figcaption>Scan this code with Price Lens</figcaption></figure>
 <div>
 <h2 id="shop">Corner Cafe, a test shop: pay it with the app</h2>
 <p>Corner Cafe sells a test espresso for 0.001 SOL. This square is its Solana Pay code: scan it with Price Lens, pay, and this page turns green when the payment lands on Solana.</p>
