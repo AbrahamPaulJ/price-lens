@@ -133,3 +133,12 @@ The app never talks to CoinGecko directly: a small server holds the key, so no k
 - `node scripts/check-readme.mjs` checks this page against the code: the test counts, the 44 currencies, the tap's 0.05 SOL, every file it links.
 
 **dApp Store:** the listing, checked field by field against Solana Mobile's rules, with icon, banner and [terms of use](https://price-lens.longtail-apps.workers.dev/terms), and [five framed screenshots](store/shots), is ready in [`store/`](store/listing.md); not submitted. Licence: MIT ([LICENSE](LICENSE)). Fonts and libraries: [NOTICE.md](NOTICE.md). Built with help from Claude Code. [Powered by Coingecko API](https://www.coingecko.com/en/api). Prices are CoinGecko's; conversions and labels are worked out by Price Lens. Not financial advice.
+
+## Also by me in Long Tail
+
+Separate projects, one per track, each built on its own:
+
+- **Cardboard Crowd** (Analytics): who really bought a new Solana coin, drawn as a stadium. https://github.com/AbrahamPaulJ/cardboard-crowd
+- **Touch Odds** (Trading): the odds price reaches your liquidation or stop within 1 hour and 24 hours. https://github.com/AbrahamPaulJ/touch-odds
+- **Hand-Made** (AI Agents): an agent that says BLOCK on hand-made Solana pools and writes it to Solana. https://github.com/AbrahamPaulJ/hand-made
+- **Clink or Clunk** (Consumer): paste a message about crypto and see which parts are lies. https://github.com/AbrahamPaulJ/clink-or-clunk
