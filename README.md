@@ -6,7 +6,11 @@ For anyone who holds SOL or USDC but sees prices in dollars, euros or yen: a cof
 
 **Paid from a phone (Dec 12 2026):** 0.0035 real SOL on Solana's main network, approved in Solflare and confirmed: [5aJLarA8…r4b9ntk](https://solscan.io/tx/5aJLarA8P5e21CYZqdSoCuLk86vRpTps9bvKkbdZ4yPBLriWyjoi3HUgQqHqCf4d2wpQ6RVGNdB7j9YXLr4b9ntk); and 1.5 test USDC on devnet: [7T9wyMo7…uaiVi1m](https://solscan.io/tx/7T9wyMo7sNByJB5dSJpNsxXqa5BNUe3KX6DoCaFxa26YusMzay6YLnsXGKtUtjA1mc6na8N6SGjBuYxiuaiVi1m?cluster=devnet). Both pay Corner Cafe, a demo shop wallet the Price Lens team holds.
 
-**[Download the signed APK](https://github.com/AbrahamPaulJ/price-lens/releases/latest)** (2.1.1, 31 MB, arm64, Android 8 or newer, SHA-256 beside it) · [the test shop on the web](https://price-lens.longtail-apps.workers.dev) · [tests](#what-was-checked-and-on-what) [![tests](https://github.com/AbrahamPaulJ/price-lens/actions/workflows/ci.yml/badge.svg)](https://github.com/AbrahamPaulJ/price-lens/actions/workflows/ci.yml) · [MIT licence](LICENSE)
+- **[Download the signed APK](https://github.com/AbrahamPaulJ/price-lens/releases/latest)** (2.1.1, 31 MB, arm64, Android 8 or newer, SHA-256 beside it)
+- **Demo video (2:31):** https://www.youtube.com/watch?v=1RoMdWvSHnE
+- [The test shop on the web](https://price-lens.longtail-apps.workers.dev)
+- [Tests](#what-was-checked-and-on-what) [![tests](https://github.com/AbrahamPaulJ/price-lens/actions/workflows/ci.yml/badge.svg)](https://github.com/AbrahamPaulJ/price-lens/actions/workflows/ci.yml)
+- [MIT licence](LICENSE)
 
 ## For judges: two minutes, no money, no second screen
 

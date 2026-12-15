@@ -25,3 +25,8 @@ notes/overhaul-*
 notes/session-*
 
 **/__pycache__/
+
+# Working notes and the filming session are kept local (go-public, Dec 16 2026)
+notes/
+research/session-*/
+**/__pycache__/
